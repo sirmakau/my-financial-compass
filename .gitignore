@@ -51,3 +51,4 @@ credentials/
 
 # Local Android toolchain (JDK + SDK) downloaded for builds
 apps/android/.toolchain/
+logs.txt

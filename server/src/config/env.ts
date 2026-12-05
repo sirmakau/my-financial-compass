@@ -19,6 +19,8 @@ const envSchema = z.object({
   APP_BASE_URL: z.string().url().default("http://localhost:3001"),
   JWT_ACCESS_SECRET: z.string().min(16).optional(),
   JWT_REFRESH_SECRET: z.string().min(16).optional(),
+  AUTH_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  AUTH_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
   WEBHOOK_SECRET: z.string().optional(),
 });
 

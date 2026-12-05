@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express, { type Express } from "express";
+import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { healthRouter } from "./routes/health.js";
@@ -18,6 +19,14 @@ export function createApp(): Express {
   const app = express();
 
   app.disable("x-powered-by");
+  // CSP stays off because the same process serves the built SPA; the other
+  // helmet defaults (HSTS, nosniff, frame denial, referrer policy) apply.
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),

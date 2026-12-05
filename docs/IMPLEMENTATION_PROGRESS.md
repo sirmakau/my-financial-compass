@@ -38,11 +38,12 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | Static SPA serving | ✅ | Serves `apps/web/dist` with SPA fallback when built |
 | Neon + Drizzle client | ✅ | Lazily configured; no connection required to boot |
 | API versioning shell | ✅ | `/api/v1` router |
-| Auth (register/login/refresh/logout/me) | ⬜ | Not implemented |
-| Sessions, devices, refresh rotation | ⬜ | Not implemented |
-| Validation middleware | ⬜ | Zod used for env only |
-| Rate limiting, security headers | ⬜ | Not implemented |
-| Server tests | ⬜ | None |
+| Auth (register/login/refresh/logout/me) | ✅ | `server/src/modules/auth/*`; scrypt password hashes, HS256 access tokens, opaque rotating refresh tokens |
+| Sessions, devices, refresh rotation | ✅ | `users`, `sessions`, `devices` tables; migration `0003_slippery_scalphunter.sql`; device upsert on register/login |
+| Validation middleware | ✅ | `validateBody` (`server/src/middleware/validate.ts`) on every auth route |
+| Rate limiting, security headers | ✅ | Fixed-window limiter on `/api/v1/auth`; helmet defaults (CSP off because the SPA is served from the same process) |
+| Server tests | ✅ | 7 auth tests (`node:test` + `fetch`), in-memory store, no database needed |
+| Auth migration applied to Neon | ⬜ | SQL generated; needs `DATABASE_URL` and `npm run db:migrate` |
 
 ## Phase 3 — Database and migration ⬜
 
@@ -79,8 +80,12 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 - [x] `docs/ANDROID_DESIGN_AUDIT.md` — web mobile tokens, screen map, gap analysis
 - [x] Design system resources: semantic light/dark palette, dimens, type appearances, card/button/field/pill styles, Material 3 theme
 - [ ] First successful Gradle build / device install
-- [ ] Navigation shell (top bar, scrollable 7-item bottom nav, badge)
-- [ ] Reusable components as Java views/fragments (page header, stat tile, list row, empty/loading/error states)
+- [x] Navigation shell (56dp top bar, scrollable 7-item bottom nav, fragment destinations)
+- [x] Launcher icon from the web logo (legacy, round, adaptive)
+- [x] Bundled Inter / Space Grotesk / JetBrains Mono (instanced, Latin subset)
+- [ ] Inbox badge on the Messages tab (needs a pending count from the API)
+- [ ] Remaining reusable components (stat tile, list row, empty/loading/error states)
+- [ ] Screen bodies connected to a repository layer
 - [ ] Auth, Retrofit/OkHttp client, repository layer
 - [ ] SQLite persistence and WorkManager sync
 - [ ] Dashboard, accounts, transactions, M-Pesa, reports, food, settings
@@ -127,6 +132,8 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | Drizzle `schema.ts` is a blank stub, so Drizzle cannot diff the real schema | Open — resolved by the Phase 3 target schema |
 | Transactions can be edited/deleted in place | Open — resolved by the Phase 4 ledger |
 | Stale `bun.lockb`, `package.json.backup`, `package-lock.json.backup` at root | Open — decide whether to delete |
+| Auth rate limiter is per-process memory, so limits do not hold across instances | Open — needs a shared store when the API scales beyond one process |
+| `drizzle-kit generate` only resolves `drizzle-orm` after it is installed into `server/node_modules`; npm left it nested and the kit resolves from the repo root | Open — root `drizzle-orm` install hits an existing React peer conflict; generation was run with the kit inside `server/node_modules` |
 | Two APK copies (`public/ledger.apk`, `src/assets/base.apk`) are byte-identical and belong to an unrelated app (`com.app.soldjar`, Kotlin + ads) | Open — they are not a build of this project and should be replaced or removed once a real APK exists |
 | Snapshot reset zeroes balances without reverse entries | Open — resolved by Phase 4 snapshots |
 
@@ -142,4 +149,7 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | 2026-12-05 | Server smoke test | `/health` 200, `/api/v1` 200, `/app` served SPA, unknown API route 404 JSON |
 | 2026-12-05 | `npm run lint` | Fails on pre-existing errors; not introduced here |
 | 2026-12-05 | Android XML well-formedness | Manifest, layout and value resources parse; Gradle build not run (no JDK/Android SDK installed) |
-| 2026-12-05 | Android resource references | All `@color`/`@dimen`/`@drawable`/`@style`/`@bool` references resolve to defined resources; no APK build or screenshot verification possible here |
+| 2026-12-05 | Android resource references | All `@color`/`@dimen`/`@drawable`/`@style`/`@bool`/`@font` references resolve to defined resources; no APK build or screenshot verification possible here |
+| 2026-12-05 | `npm run typecheck` (server, after auth) | pass |
+| 2026-12-05 | `npm test -w @mfc/server` | 7/7 auth tests pass (register, duplicate, login, rotation, replay, logout, validation, `/me`) |
+| 2026-12-05 | `npm run db:generate -w @mfc/server` | generated `0003_slippery_scalphunter.sql` (users, sessions, devices + indexes/FKs); not applied — no `DATABASE_URL` |

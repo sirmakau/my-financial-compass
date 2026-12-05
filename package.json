@@ -18,7 +18,7 @@
     "build:web": "npm run build -w @mfc/web",
     "build:server": "npm run build -w @mfc/server",
     "start": "npm run start -w @mfc/server",
-    "test": "npm run test -w @mfc/web",
+    "test": "npm run test -w @mfc/web && npm run test -w @mfc/server",
     "lint": "npm run lint -w @mfc/web",
     "typecheck": "npm run typecheck -w @mfc/server && npm run typecheck -w @mfc/web",
     "db:generate": "npm run db:generate -w @mfc/server",

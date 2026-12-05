@@ -19,7 +19,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   const status = err instanceof HttpError ? err.status : 500;
   const message = err instanceof Error ? err.message : "Internal server error";
 
-  if (status >= 500) {
+  // Deliberate 5xx responses (e.g. auth disabled because env is missing) are not bugs;
+  // only unexpected failures get a stack trace.
+  if (status >= 500 && !(err instanceof HttpError)) {
     console.error(err);
   }
 

@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MyFinancialCompass" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!--
+      Maps the web token set (apps/web/src/index.css) onto Material 3 theme roles.
+      Colour values are theme-dependent and resolve from values/ and values-night/.
+    -->
+    <style name="Theme.MyFinancialCompass" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        <item name="colorPrimaryContainer">@color/colorPrimaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/colorOnPrimaryContainer</item>
+
+        <item name="colorSecondary">@color/colorSecondary</item>
+        <item name="colorOnSecondary">@color/colorOnSecondary</item>
+        <item name="colorSecondaryContainer">@color/colorSecondary</item>
+        <item name="colorOnSecondaryContainer">@color/colorOnSecondary</item>
+
+        <item name="colorSurface">@color/colorCard</item>
+        <item name="colorOnSurface">@color/colorCardForeground</item>
+        <item name="colorSurfaceVariant">@color/colorMuted</item>
+        <item name="colorOnSurfaceVariant">@color/colorMutedForeground</item>
+        <item name="colorOutline">@color/colorBorder</item>
+        <item name="colorOutlineVariant">@color/colorBorder</item>
+
+        <item name="colorError">@color/colorDestructive</item>
+        <item name="colorOnError">@color/colorOnDestructive</item>
+
+        <item name="android:colorBackground">@color/colorBackground</item>
+        <item name="colorOnBackground">@color/colorForeground</item>
+
+        <item name="android:statusBarColor">@color/colorBackground</item>
+        <item name="android:navigationBarColor">@color/colorBackground</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
+        <item name="android:windowBackground">@color/colorBackground</item>
+    </style>
 </resources>

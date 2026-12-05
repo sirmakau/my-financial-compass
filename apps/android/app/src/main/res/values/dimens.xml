@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Spacing and sizing copied from the web mobile layout. Tailwind steps are 4px, so
+  spacing_1 = 4dp, spacing_4 = 16dp, spacing_6 = 24dp, etc.
+-->
+<resources>
+    <dimen name="spacing_1">4dp</dimen>
+    <dimen name="spacing_2">8dp</dimen>
+    <dimen name="spacing_3">12dp</dimen>
+    <dimen name="spacing_4">16dp</dimen>
+    <dimen name="spacing_5">20dp</dimen>
+    <dimen name="spacing_6">24dp</dimen>
+    <dimen name="spacing_8">32dp</dimen>
+    <dimen name="spacing_10">40dp</dimen>
+
+    <!-- Shell -->
+    <dimen name="top_bar_height">56dp</dimen>
+    <dimen name="bottom_nav_height">56dp</dimen>
+    <dimen name="bottom_nav_item_min_width">72dp</dimen>
+    <dimen name="bottom_nav_icon_size">16dp</dimen>
+    <dimen name="bottom_nav_label_size">10sp</dimen>
+    <dimen name="brand_logo_size">28dp</dimen>
+    <dimen name="shell_horizontal_padding">16dp</dimen>
+
+    <!-- Page -->
+    <dimen name="page_horizontal_padding">16dp</dimen>
+    <dimen name="page_vertical_padding">24dp</dimen>
+    <dimen name="section_gap">24dp</dimen>
+    <dimen name="grid_gap">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_padding_large">24dp</dimen>
+
+    <!-- Shape -->
+    <dimen name="radius_card">10dp</dimen>
+    <dimen name="radius_control">8dp</dimen>
+    <dimen name="radius_small">6dp</dimen>
+    <dimen name="card_stroke_width">1dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+
+    <!-- Controls -->
+    <dimen name="control_height">40dp</dimen>
+    <dimen name="control_height_small">36dp</dimen>
+    <dimen name="icon_button_size">36dp</dimen>
+    <dimen name="icon_size_small">16dp</dimen>
+    <dimen name="icon_tile_size">36dp</dimen>
+    <dimen name="badge_min_width">18dp</dimen>
+
+    <!-- Type -->
+    <dimen name="text_page_title">24sp</dimen>
+    <dimen name="text_page_subtitle">14sp</dimen>
+    <dimen name="text_card_title">14sp</dimen>
+    <dimen name="text_figure_large">36sp</dimen>
+    <dimen name="text_figure">20sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_meta">12sp</dimen>
+    <dimen name="text_eyebrow">12sp</dimen>
+</resources>

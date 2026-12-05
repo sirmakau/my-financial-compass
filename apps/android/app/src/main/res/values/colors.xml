@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Light palette, converted from the HSL custom properties in apps/web/src/index.css.
+  values-night/colors.xml overrides the tokens that change in dark mode.
+-->
+<resources>
+    <color name="colorBackground">#F9FAFB</color>
+    <color name="colorForeground">#0F1729</color>
+
+    <color name="colorCard">#FFFFFF</color>
+    <color name="colorCardForeground">#0F1729</color>
+
+    <color name="colorPrimary">#27B07D</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorPrimaryContainer">#DEF7EE</color>
+    <color name="colorOnPrimaryContainer">#124935</color>
+    <color name="colorPrimaryGradientEnd">#25A7A7</color>
+
+    <color name="colorSecondary">#F3F4F6</color>
+    <color name="colorOnSecondary">#0F1729</color>
+
+    <color name="colorMuted">#F3F4F6</color>
+    <color name="colorMutedForeground">#6B7280</color>
+
+    <color name="colorBorder">#E5E7EB</color>
+    <color name="colorInput">#E5E7EB</color>
+    <color name="colorRing">#27B07D</color>
+
+    <color name="colorDestructive">#EF4343</color>
+    <color name="colorOnDestructive">#FFFFFF</color>
+    <color name="colorWarning">#F59F0A</color>
+
+    <color name="colorInflow">#27B07D</color>
+    <color name="colorOutflow">#E14747</color>
+
+    <color name="colorSurfaceGradientStart">#FFFFFF</color>
+    <color name="colorSurfaceGradientEnd">#F6F7F9</color>
+</resources>

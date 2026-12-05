@@ -76,7 +76,11 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 ## Phase 6 — Android application 🟡
 
 - [x] Java + XML project scaffold under `apps/android` (Gradle, manifest, `MainActivity`, theme, strings)
+- [x] `docs/ANDROID_DESIGN_AUDIT.md` — web mobile tokens, screen map, gap analysis
+- [x] Design system resources: semantic light/dark palette, dimens, type appearances, card/button/field/pill styles, Material 3 theme
 - [ ] First successful Gradle build / device install
+- [ ] Navigation shell (top bar, scrollable 7-item bottom nav, badge)
+- [ ] Reusable components as Java views/fragments (page header, stat tile, list row, empty/loading/error states)
 - [ ] Auth, Retrofit/OkHttp client, repository layer
 - [ ] SQLite persistence and WorkManager sync
 - [ ] Dashboard, accounts, transactions, M-Pesa, reports, food, settings
@@ -123,7 +127,7 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | Drizzle `schema.ts` is a blank stub, so Drizzle cannot diff the real schema | Open — resolved by the Phase 3 target schema |
 | Transactions can be edited/deleted in place | Open — resolved by the Phase 4 ledger |
 | Stale `bun.lockb`, `package.json.backup`, `package-lock.json.backup` at root | Open — decide whether to delete |
-| Two APK copies (`public/ledger.apk`, `src/assets/base.apk`) | Open — decide canonical artifact |
+| Two APK copies (`public/ledger.apk`, `src/assets/base.apk`) are byte-identical and belong to an unrelated app (`com.app.soldjar`, Kotlin + ads) | Open — they are not a build of this project and should be replaced or removed once a real APK exists |
 | Snapshot reset zeroes balances without reverse entries | Open — resolved by Phase 4 snapshots |
 
 ## Verification history
@@ -138,3 +142,4 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | 2026-12-05 | Server smoke test | `/health` 200, `/api/v1` 200, `/app` served SPA, unknown API route 404 JSON |
 | 2026-12-05 | `npm run lint` | Fails on pre-existing errors; not introduced here |
 | 2026-12-05 | Android XML well-formedness | Manifest, layout and value resources parse; Gradle build not run (no JDK/Android SDK installed) |
+| 2026-12-05 | Android resource references | All `@color`/`@dimen`/`@drawable`/`@style`/`@bool` references resolve to defined resources; no APK build or screenshot verification possible here |

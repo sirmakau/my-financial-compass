@@ -1,6 +1,8 @@
 # Android client (Java + XML)
 
-Native Android client for My Financial Compass. This is a scaffold: build configuration, manifest, launcher activity, and theme are in place, but no finance screens, API client, local database, sync, or notification monitoring exist yet.
+Native Android client for My Financial Compass. Build configuration, manifest, launcher activity, the design system and the launcher screen are in place; finance screens, API client, local database, sync, and notification monitoring do not exist yet.
+
+The visual reference is the **mobile** layout of the web app (`apps/web/src/components/AppLayout.tsx` and the pages). `docs/ANDROID_DESIGN_AUDIT.md` records the extracted tokens, the web-to-Android screen map and the remaining gaps.
 
 ## Requirements
 
@@ -24,9 +26,21 @@ app/src/main/
   AndroidManifest.xml
   java/com/financialcompass/MainActivity.java
   res/layout/activity_main.xml
-  res/values/strings.xml
-  res/values/themes.xml
+  res/values/colors.xml        semantic palette (light)
+  res/values/dimens.xml        spacing, radii, heights, type scale
+  res/values/styles.xml        text appearances, cards, buttons, fields, pills
+  res/values/themes.xml        Material 3 theme mapped onto the web tokens
+  res/values/bools.xml         system-bar icon mode
+  res/values-night/            dark palette + system-bar mode
+  res/color/nav_item_tint.xml  selected/unselected nav tint
+  res/drawable/                badge, pill, icon tile, surface and primary gradients
 ```
+
+Reusable styles: `Widget.MyFinancialCompass.Card`, `.CardElevated`, `.CardOutlined`,
+`.Button.Primary`, `.Button.Secondary`, `.Button.Ghost`, `.Button.Small`,
+`.TextInputLayout`, `.TextInputEditText`, `.Badge`, `.Pill`, `.IconTile`.
+Text appearances: `PageTitle`, `PageSubtitle`, `CardTitle`, `Eyebrow`, `Body`, `Meta`,
+`FigureLarge`, `Figure`, `NavLabel`.
 
 ## Planned modules
 
@@ -51,4 +65,14 @@ security          Keystore-backed credential storage
 
 ## Status
 
-Not built or installed on a device yet. Notification monitoring cannot be claimed to work until it is verified against a real M-Pesa app on a physical device.
+Not built or installed on a device yet, and this repository contains no APK for the app.
+The two `.apk` files under `apps/web` are an unrelated Kotlin application
+(`com.app.soldjar`), so they are not the implementation target.
+
+Implemented: build configuration, manifest, launcher activity, semantic light/dark palette,
+spacing and type scale, reusable card/button/field/pill styles, Material 3 theme.
+
+Not implemented: navigation shell, finance screens, API client, local storage, sync,
+WorkManager, SMS/notification monitoring, charts, bundled Space Grotesk / JetBrains Mono.
+Notification monitoring cannot be claimed to work until it is verified against a real M-Pesa
+app on a physical device.

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark palette, converted from the .dark custom properties in apps/web/src/index.css. -->
+<resources>
+    <color name="colorBackground">#0D1017</color>
+    <color name="colorForeground">#F3F5F7</color>
+
+    <color name="colorCard">#131720</color>
+    <color name="colorCardForeground">#F3F5F7</color>
+
+    <color name="colorPrimary">#25D091</color>
+    <color name="colorOnPrimary">#090E1A</color>
+    <color name="colorPrimaryContainer">#112C22</color>
+    <color name="colorOnPrimaryContainer">#C2F0DF</color>
+    <color name="colorPrimaryGradientEnd">#22C3C3</color>
+
+    <color name="colorSecondary">#1D212B</color>
+    <color name="colorOnSecondary">#F3F5F7</color>
+
+    <color name="colorMuted">#1D212B</color>
+    <color name="colorMutedForeground">#929AAA</color>
+
+    <color name="colorBorder">#262B36</color>
+    <color name="colorInput">#262B36</color>
+    <color name="colorRing">#25D091</color>
+
+    <color name="colorDestructive">#E45858</color>
+    <color name="colorOnDestructive">#FFFFFF</color>
+    <color name="colorWarning">#F6A823</color>
+
+    <color name="colorInflow">#25D091</color>
+    <color name="colorOutflow">#E45858</color>
+
+    <color name="colorSurfaceGradientStart">#151923</color>
+    <color name="colorSurfaceGradientEnd">#0F121A</color>
+</resources>

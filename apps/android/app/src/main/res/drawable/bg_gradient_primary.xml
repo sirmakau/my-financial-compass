@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auth brand mark and primary accents: linear-gradient(135deg, primary, teal). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="@color/colorPrimaryGradientEnd"
+        android:startColor="@color/colorPrimary"
+        android:type="linear" />
+    <corners android:radius="@dimen/radius_card" />
+</shape>

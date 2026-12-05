@@ -35,4 +35,7 @@
 
     <color name="colorSurfaceGradientStart">#FFFFFF</color>
     <color name="colorSurfaceGradientEnd">#F6F7F9</color>
+
+    <!-- Launcher icon plate, sampled from the web logo. Constant across themes. -->
+    <color name="ic_launcher_background">#02904F</color>
 </resources>

@@ -193,15 +193,21 @@ then screens wired to real data, then visual verification on a device.
 - `apps/android/app/src/main/res/values/themes.xml` — Material3 DayNight theme mapped onto
   the web tokens, with matching status/navigation bar treatment.
 - `apps/android/app/src/main/res/color/nav_item_tint.xml` — selected/unselected nav tint.
+- `apps/android/app/src/main/res/font/` — Inter, Space Grotesk and JetBrains Mono, instanced
+  and subset.
+- Launcher icon: legacy/round `mipmap-*` PNGs and adaptive icon in `mipmap-anydpi-v26`,
+  built from the web logo (green plate `#02904F`, white pulse foreground).
+- App shell: `MainActivity` + `activity_main.xml` + `item_bottom_nav.xml`, and
+  `PageFragment` + `fragment_page.xml` for the seven destinations.
 
 ## 7. Known limitations
 
 - Visual parity is **not** verified: no APK was built and no screenshots were compared.
 - Card shadows are approximated with elevation; the web's coloured bloom and gradient
   borders cannot be reproduced exactly in XML.
-- Space Grotesk and JetBrains Mono are not bundled yet. Font files need to be added to
-  `res/font` and verified on a build; until then the styles fall back to system sans and
-  monospace, which is a visible difference.
+- Fonts are bundled: Inter, Space Grotesk and JetBrains Mono were instanced from the
+  upstream variable fonts at the weights the web uses (400/500/600), subset to Latin and
+  placed in `res/font`. They still need a build/device check, which this machine cannot do.
 - Charts (area and donut) have no native implementation yet; they need a custom `View` or a
   chart library decision. No chart dependency has been added.
 - The seven-item bottom nav is hand-rolled rather than a `BottomNavigationView`, because

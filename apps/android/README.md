@@ -25,7 +25,12 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Android Studi
 app/src/main/
   AndroidManifest.xml
   java/com/financialcompass/MainActivity.java
-  res/layout/activity_main.xml
+  res/layout/activity_main.xml  shell: top bar, content, bottom navigation
+  res/layout/item_bottom_nav.xml
+  res/layout/fragment_page.xml
+  res/font/                    bundled Inter, Space Grotesk, JetBrains Mono
+  res/mipmap-*/                launcher icons (legacy, round, adaptive foreground)
+  res/mipmap-anydpi-v26/       adaptive icon definitions
   res/values/colors.xml        semantic palette (light)
   res/values/dimens.xml        spacing, radii, heights, type scale
   res/values/styles.xml        text appearances, cards, buttons, fields, pills
@@ -69,10 +74,13 @@ Not built or installed on a device yet, and this repository contains no APK for 
 The two `.apk` files under `apps/web` are an unrelated Kotlin application
 (`com.app.soldjar`), so they are not the implementation target.
 
-Implemented: build configuration, manifest, launcher activity, semantic light/dark palette,
-spacing and type scale, reusable card/button/field/pill styles, Material 3 theme.
+Implemented: build configuration, manifest, launcher icon (legacy + adaptive, built from the
+web logo), semantic light/dark palette, spacing and type scale, reusable card/button/field/pill
+styles, Material 3 theme, bundled Inter / Space Grotesk / JetBrains Mono (Latin subset at the
+weights the web app uses), app shell with the 56dp top bar and the scrollable seven-destination
+bottom navigation, and seven page destinations with their page headers.
 
-Not implemented: navigation shell, finance screens, API client, local storage, sync,
-WorkManager, SMS/notification monitoring, charts, bundled Space Grotesk / JetBrains Mono.
-Notification monitoring cannot be claimed to work until it is verified against a real M-Pesa
-app on a physical device.
+Not implemented: finance screen bodies, API client, local storage, sync, WorkManager,
+SMS/notification monitoring, charts, authentication. Each destination currently renders an
+explicit "not connected" state instead of invented figures. Notification monitoring cannot be
+claimed to work until it is verified against a real M-Pesa app on a physical device.

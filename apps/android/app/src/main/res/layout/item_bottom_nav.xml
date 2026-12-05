@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/bottom_nav_height"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:minWidth="@dimen/bottom_nav_item_min_width"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/spacing_2"
+    android:paddingTop="@dimen/spacing_1"
+    android:paddingEnd="@dimen/spacing_2"
+    android:paddingBottom="@dimen/spacing_1">
+
+    <ImageView
+        android:id="@+id/nav_icon"
+        android:layout_width="@dimen/bottom_nav_icon_size"
+        android:layout_height="@dimen/bottom_nav_icon_size"
+        android:contentDescription="@null"
+        android:duplicateParentState="true"
+        android:tint="@color/nav_item_tint" />
+
+    <TextView
+        android:id="@+id/nav_label"
+        style="@style/TextAppearance.MyFinancialCompass.NavLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_1"
+        android:duplicateParentState="true"
+        android:maxLines="1" />
+
+</LinearLayout>

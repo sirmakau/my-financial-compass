@@ -1,29 +1,98 @@
 package com.financialcompass;
 
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * App shell: 56dp top bar, scrolling content, and the same seven-destination, horizontally
+ * scrollable bottom navigation as the web app's mobile layout.
+ */
 public class MainActivity extends AppCompatActivity {
+
+    private static final String STATE_SELECTED_INDEX = "selected_index";
+
+    private static final int[] NAV_ICONS = {
+            R.drawable.ic_nav_dashboard,
+            R.drawable.ic_nav_wallet,
+            R.drawable.ic_nav_transactions,
+            R.drawable.ic_nav_inbox,
+            R.drawable.ic_nav_reports,
+            R.drawable.ic_nav_food,
+            R.drawable.ic_nav_docs,
+    };
+
+    private final List<View> navItems = new ArrayList<>();
+    private int selectedIndex = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        TextView versionView = findViewById(R.id.text_version);
-        versionView.setText(getString(R.string.version_format, readVersionName()));
+        buildBottomNavigation();
+
+        if (savedInstanceState == null) {
+            selectDestination(0, true);
+        } else {
+            selectedIndex = savedInstanceState.getInt(STATE_SELECTED_INDEX, 0);
+            applySelectedState(selectedIndex);
+        }
     }
 
-    private String readVersionName() {
-        try {
-            String versionName = getPackageManager()
-                    .getPackageInfo(getPackageName(), 0)
-                    .versionName;
-            return versionName != null ? versionName : getString(R.string.version_unknown);
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            return getString(R.string.version_unknown);
+    private void buildBottomNavigation() {
+        String[] labels = getResources().getStringArray(R.array.nav_titles);
+        LinearLayout container = findViewById(R.id.bottom_nav);
+
+        for (int i = 0; i < labels.length; i++) {
+            View item = getLayoutInflater().inflate(R.layout.item_bottom_nav, container, false);
+            ((TextView) item.findViewById(R.id.nav_label)).setText(labels[i]);
+            ((ImageView) item.findViewById(R.id.nav_icon)).setImageResource(NAV_ICONS[i]);
+
+            final int index = i;
+            item.setOnClickListener(v -> selectDestination(index, true));
+
+            container.addView(item);
+            navItems.add(item);
         }
+    }
+
+    private void selectDestination(int index, boolean replaceContent) {
+        selectedIndex = index;
+        applySelectedState(index);
+
+        if (!replaceContent) {
+            return;
+        }
+
+        String[] titles = getResources().getStringArray(R.array.page_titles);
+        String[] subtitles = getResources().getStringArray(R.array.page_subtitles);
+
+        Fragment fragment = PageFragment.newInstance(titles[index], subtitles[index]);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.content_container, fragment)
+                .commit();
+    }
+
+    private void applySelectedState(int index) {
+        for (int i = 0; i < navItems.size(); i++) {
+            navItems.get(i).setSelected(i == index);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED_INDEX, selectedIndex);
     }
 }

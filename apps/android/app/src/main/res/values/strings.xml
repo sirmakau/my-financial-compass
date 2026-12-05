@@ -1,8 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">My Financial Compass</string>
-    <string name="tagline">Track cash, M-Pesa, investments, debts, and receivables in one place.</string>
-    <string name="scaffold_status">Native Android client scaffold. Accounts, transactions, M-Pesa ingestion, and offline sync are added in later phases.</string>
-    <string name="version_format">Version %1$s</string>
-    <string name="version_unknown">unknown</string>
+    <string name="brand_name">Ledger</string>
+    <string name="brand_logo_description">Ledger logo</string>
+
+    <string name="page_not_connected_eyebrow">Not connected</string>
+    <string name="page_not_connected_message">This screen is not wired to data yet. The Android client is built against the Express API, so nothing here is mocked or hardcoded.</string>
+
+    <string-array name="nav_titles">
+        <item>Dashboard</item>
+        <item>Accounts</item>
+        <item>Transactions</item>
+        <item>Messages</item>
+        <item>Reports</item>
+        <item>Food</item>
+        <item>Documentation</item>
+    </string-array>
+
+    <string-array name="page_titles">
+        <item>Dashboard</item>
+        <item>Accounts</item>
+        <item>Transactions</item>
+        <item>Messages &amp; Import</item>
+        <item>Reports</item>
+        <item>Food Advisor</item>
+        <item>Documentation</item>
+    </string-array>
+
+    <string-array name="page_subtitles">
+        <item>Your financial picture at a glance</item>
+        <item>Cash, investments, debt and receivables</item>
+        <item>Every transaction across your accounts</item>
+        <item>M-Pesa messages waiting to be imported</item>
+        <item>Receivables aging and insights</item>
+        <item>Meal options that fit your budget</item>
+        <item>How Ledger works</item>
+    </string-array>
 </resources>

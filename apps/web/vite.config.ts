@@ -5,6 +5,8 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Shared configuration lives in the workspace-root .env file.
+  envDir: path.resolve(import.meta.dirname, "../.."),
   server: {
     host: "::",
     port: 8080,

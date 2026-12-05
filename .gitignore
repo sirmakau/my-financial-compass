@@ -10,7 +10,16 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+*.tsbuildinfo
 *.local
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+captures/
+.cxx/
 
 # Editor directories and files
 .vscode/*

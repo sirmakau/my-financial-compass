@@ -8,7 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
-    "test": "npm run build && node --test dist/modules/auth/auth.test.js",
+    "test": "npm run build && node --test dist/modules/auth/auth.test.js dist/modules/accounts/accounts.test.js dist/modules/dashboard/dashboard.test.js dist/modules/transactions/transactions.test.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
@@ -26,7 +26,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.23",
     "@types/node": "^22.16.5",
-    "drizzle-kit": "^0.31.4",
+    "drizzle-kit": "^0.31.11",
     "tsx": "^4.20.5",
     "typescript": "^5.8.3"
   }

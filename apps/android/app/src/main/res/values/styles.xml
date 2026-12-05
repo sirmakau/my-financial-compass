@@ -145,7 +145,7 @@
 
     <style name="Widget.MyFinancialCompass.Button.Small" parent="Widget.MyFinancialCompass.Button.Primary">
         <item name="android:minHeight">@dimen/control_height_small</item>
-        <item name="android:textSize">@dimen/text_meta</item>
+        <item name="android:textSize">@dimen/text_body</item>
         <item name="android:paddingStart">@dimen/spacing_3</item>
         <item name="android:paddingEnd">@dimen/spacing_3</item>
     </style>
@@ -153,6 +153,18 @@
     <!-- ===================== Fields ===================== -->
 
     <style name="Widget.MyFinancialCompass.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxStrokeColor">?attr/colorOutline</item>
+        <item name="boxStrokeWidth">@dimen/card_stroke_width</item>
+        <item name="boxStrokeWidthFocused">@dimen/card_stroke_width</item>
+        <item name="boxBackgroundColor">?attr/colorSurface</item>
+        <item name="hintTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="boxCornerRadiusTopStart">@dimen/radius_control</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_control</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_control</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_control</item>
+    </style>
+
+    <style name="Widget.MyFinancialCompass.TextInputLayout.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
         <item name="boxStrokeColor">?attr/colorOutline</item>
         <item name="boxStrokeWidth">@dimen/card_stroke_width</item>
         <item name="boxStrokeWidthFocused">@dimen/card_stroke_width</item>

@@ -48,3 +48,6 @@ credentials/
 *.env.backup
 *.env.bak
 *.backup
+
+# Local Android toolchain (JDK + SDK) downloaded for builds
+apps/android/.toolchain/

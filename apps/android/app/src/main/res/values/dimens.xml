@@ -20,6 +20,7 @@
     <dimen name="bottom_nav_icon_size">16dp</dimen>
     <dimen name="bottom_nav_label_size">10sp</dimen>
     <dimen name="brand_logo_size">28dp</dimen>
+    <dimen name="auth_logo_size">40dp</dimen>
     <dimen name="shell_horizontal_padding">16dp</dimen>
 
     <!-- Page -->

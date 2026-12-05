@@ -1,6 +1,6 @@
 # Android client (Java + XML)
 
-Native Android client for My Financial Compass. Build configuration, manifest, launcher activity, the design system and the launcher screen are in place; finance screens, API client, local database, sync, and notification monitoring do not exist yet.
+Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API; local storage, sync, and notification monitoring do not exist yet.
 
 The visual reference is the **mobile** layout of the web app (`apps/web/src/components/AppLayout.tsx` and the pages). `docs/ANDROID_DESIGN_AUDIT.md` records the extracted tokens, the web-to-Android screen map and the remaining gaps.
 
@@ -24,10 +24,21 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Android Studi
 ```text
 app/src/main/
   AndroidManifest.xml
-  java/com/financialcompass/MainActivity.java
+  java/com/financialcompass/MainActivity.java       shell and bottom navigation
+  java/com/financialcompass/AuthActivity.java       sign in / create account
+  java/com/financialcompass/DashboardFragment.java  live dashboard
+  java/com/financialcompass/AccountsFragment.java   live accounts list + new account
+  java/com/financialcompass/data/                   OkHttp client, auth + finance repositories,
+                                                    encrypted token store
+  java/com/financialcompass/model/                  API response models
   res/layout/activity_main.xml  shell: top bar, content, bottom navigation
+  res/layout/fragment_dashboard.xml
+  res/layout/fragment_accounts.xml
+  res/layout/dialog_account_form.xml
   res/layout/item_bottom_nav.xml
-  res/layout/fragment_page.xml
+  res/layout/item_dashboard_transaction.xml
+  res/layout/item_account.xml
+  res/layout/fragment_page.xml                       remaining placeholder destinations
   res/font/                    bundled Inter, Space Grotesk, JetBrains Mono
   res/mipmap-*/                launcher icons (legacy, round, adaptive foreground)
   res/mipmap-anydpi-v26/       adaptive icon definitions
@@ -78,9 +89,14 @@ Implemented: build configuration, manifest, launcher icon (legacy + adaptive, bu
 web logo), semantic light/dark palette, spacing and type scale, reusable card/button/field/pill
 styles, Material 3 theme, bundled Inter / Space Grotesk / JetBrains Mono (Latin subset at the
 weights the web app uses), app shell with the 56dp top bar and the scrollable seven-destination
-bottom navigation, and seven page destinations with their page headers.
+bottom navigation, sign-in/registration against `/api/v1/auth`, encrypted token storage, the
+live dashboard (`/api/v1/dashboard/summary`) with loading/empty/error states, and the accounts
+list with a new-account dialog (`GET`/`POST /api/v1/accounts`).
 
-Not implemented: finance screen bodies, API client, local storage, sync, WorkManager,
-SMS/notification monitoring, charts, authentication. Each destination currently renders an
-explicit "not connected" state instead of invented figures. Notification monitoring cannot be
-claimed to work until it is verified against a real M-Pesa app on a physical device.
+Not implemented: account deletion, interest accrual, category verification and balance reset
+(the corresponding API modules do not exist yet); transactions, M-Pesa inbox/import, reports and
+food screens; local storage, sync, WorkManager, SMS/notification monitoring and charts. Those
+destinations still render an explicit "not connected" state instead of invented figures.
+Notification monitoring cannot be claimed to work until it is verified against a real M-Pesa app
+on a physical device. No screen has been visually verified in an emulator: this machine has the
+SDK and JDK but no emulator binary or system image.

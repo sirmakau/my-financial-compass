@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'com.financialcompass'
     compileSdk 35
+    buildToolsVersion '35.0.0'
 
     defaultConfig {
         applicationId "com.financialcompass"
@@ -12,6 +13,15 @@ android {
         targetSdk 35
         versionCode 1
         versionName "0.1.0"
+
+        // Emulator loopback by default; override with
+        // -PMFC_API_BASE_URL=https://api.example.com for a real deployment.
+        def apiBaseUrl = project.findProperty("MFC_API_BASE_URL") ?: "http://10.0.2.2:3001"
+        buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {
@@ -30,5 +40,7 @@ android {
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.fragment:fragment:1.8.5'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     implementation 'com.google.android.material:material:1.12.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }

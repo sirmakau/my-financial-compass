@@ -4,6 +4,163 @@
     <string name="brand_name">Ledger</string>
     <string name="brand_logo_description">Ledger logo</string>
 
+    <!-- Auth -->
+    <string name="auth_tagline">Personal financial intelligence</string>
+    <string name="auth_tab_sign_in">Sign in</string>
+    <string name="auth_tab_sign_up">Create account</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_password_hint">Minimum 8 characters.</string>
+    <string name="auth_error_email">Enter a valid email address.</string>
+    <string name="auth_error_password">Password must be at least 8 characters.</string>
+    <string name="auth_sign_in_action">Sign in</string>
+    <string name="auth_create_account_action">Create account</string>
+    <string name="auth_privacy_note">Your financial data is private and encrypted. Tokens are stored in the Android encrypted keystore.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_subtitle">Your financial picture at a glance</string>
+    <string name="dashboard_error_eyebrow">Could not load</string>
+    <string name="dashboard_retry">Retry</string>
+
+    <string name="reports_title">Reports</string>
+    <string name="reports_subtitle">Insights and aging reports</string>
+    <string name="reports_error_eyebrow">Couldn\u2019t load reports</string>
+    <string name="reports_bucket_0_30">0-30 days</string>
+    <string name="reports_bucket_31_60">31-60 days</string>
+    <string name="reports_bucket_61_90">61-90 days</string>
+    <string name="reports_bucket_90_plus">90+ days</string>
+    <string name="reports_receivables_title">Receivables Aging</string>
+    <string name="reports_no_receivables">No receivables to show</string>
+    <string name="reports_insights_title">AI Insights</string>
+    <string name="reports_generate">Generate</string>
+
+    <string name="messages_title">Messages \u0026 Import</string>
+    <string name="messages_subtitle">Messages forwarded from your phone land below</string>
+    <string name="messages_inbox_title">From your phone</string>
+    <string name="messages_no_inbox">No new messages.</string>
+    <string name="messages_add_all">Add all</string>
+    <string name="messages_dismiss">Dismiss</string>
+    <string name="messages_paste_title">Raw M-Pesa SMS</string>
+    <string name="messages_paste_hint">Paste M-Pesa messages here</string>
+    <string name="messages_parse">Parse with AI</string>
+    <string name="messages_review_title">Review parsed transactions</string>
+    <string name="messages_confirm">Confirm \u0026 Save</string>
+    <string name="messages_phone_title">Phone setup</string>
+    <string name="messages_no_key">No key yet. Generate one to forward SMS.</string>
+    <string name="messages_gen_key">Create key</string>
+    <string name="dashboard_no_accounts">No accounts yet. Accounts and transactions added through the web app will appear here.</string>
+    <string name="dashboard_net_worth">Net worth</string>
+    <string name="dashboard_cash">Cash</string>
+    <string name="dashboard_investments">Investments</string>
+    <string name="dashboard_debt">Debt</string>
+    <string name="dashboard_receivables">Receivables</string>
+    <string name="dashboard_mpesa_available">M-Pesa available</string>
+    <string name="dashboard_mpesa_fuliza_owed">On Fuliza — %1$s owed</string>
+    <string name="dashboard_mpesa_fuliza_paid">Fuliza fully paid</string>
+    <string name="dashboard_mpesa_cash">Cash: %1$s</string>
+    <string name="dashboard_income_month">Income this month</string>
+    <string name="dashboard_expenses_month">Expenses this month</string>
+    <string name="dashboard_net_month">Net this month</string>
+    <string name="dashboard_recent">Recent transactions</string>
+    <string name="dashboard_no_transactions">No transactions yet. Add one or import from M-Pesa.</string>
+
+    <!-- Transactions -->
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_subtitle">%1$d of %2$d</string>
+    <string name="transactions_search_hint">Search description, counterparty, M-Pesa ref…</string>
+    <string name="transactions_all_accounts">All accounts</string>
+    <string name="transactions_filter_account">Account</string>
+    <string name="transactions_filter_direction">Direction</string>
+    <string name="transactions_direction_all">In &amp; Out</string>
+    <string name="transactions_direction_in">Inflow</string>
+    <string name="transactions_direction_out">Outflow</string>
+    <string name="transactions_empty">No transactions match.</string>
+    <string name="transactions_error_eyebrow">Could not load</string>
+    <string name="transactions_pending">Pending</string>
+    <string name="transactions_unknown_account">—</string>
+    <string name="transactions_showing">Showing %1$d–%2$d of %3$d</string>
+    <string name="transactions_prev">Prev</string>
+    <string name="transactions_next">Next</string>
+    <string name="transactions_page">%1$d / %2$d</string>
+
+    <string-array name="transaction_direction_labels">
+        <item>In &amp; Out</item>
+        <item>Inflow</item>
+        <item>Outflow</item>
+    </string-array>
+
+    <string-array name="transaction_direction_keys" translatable="false">
+        <item>all</item>
+        <item>in</item>
+        <item>out</item>
+    </string-array>
+
+    <!-- Accounts -->
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_subtitle">Cash, investments, debt and receivables</string>
+    <string name="accounts_new">New account</string>
+    <string name="accounts_empty">No accounts yet. Add your M-Pesa, MMF, or debt accounts to get started.</string>
+    <string name="accounts_error_eyebrow">Could not load</string>
+    <string name="accounts_debt_owed">owed</string>
+    <string name="accounts_created">Account created</string>
+    <string name="accounts_deleted">Account deleted</string>
+    <string name="accounts_interest_accrued">Interest accrued</string>
+    <string name="accounts_accrue">Accrue interest</string>
+    <string name="accounts_delete_title">Delete account</string>
+    <string name="accounts_delete_message">Delete "%1$s"? All transactions will be removed.</string>
+
+    <string name="account_form_title">New account</string>
+    <string name="account_form_name">Name</string>
+    <string name="account_form_name_hint">e.g. M-Pesa, Ziidi MMF, Fuliza</string>
+    <string name="account_form_type">Type</string>
+    <string name="account_form_balance">Starting balance (KES)</string>
+    <string name="account_form_interest">Annual interest rate (%)</string>
+    <string name="account_form_credit_limit">Credit limit (KES) — e.g. Fuliza max</string>
+    <string name="account_form_subtype">Subtype (optional)</string>
+    <string name="account_form_subtype_hint">e.g. Fuliza, Ziidi</string>
+    <string name="account_form_notes">Notes</string>
+    <string name="account_form_create">Create</string>
+    <string name="account_form_cancel">Cancel</string>
+    <string name="account_form_error_name">Name is required.</string>
+    <string name="account_form_error_balance">Enter a valid starting balance.</string>
+    <string name="account_form_error_interest">Enter a valid interest rate between 0 and 100.</string>
+    <string name="account_form_error_credit_limit">Enter a valid credit limit.</string>
+
+    <string-array name="account_type_labels">
+        <item>Cash / Mobile money</item>
+        <item>Investment / MMF</item>
+        <item>Debt (e.g. Fuliza)</item>
+        <item>Expected money</item>
+    </string-array>
+
+    <string-array name="account_type_keys" translatable="false">
+        <item>cash</item>
+        <item>investment</item>
+        <item>debt</item>
+        <item>receivable</item>
+    </string-array>
+
+    <!-- Food -->
+    <string name="food_title">Food Advisor</string>
+    <string name="food_subtitle">Budget-aware meal combos for Kenyan student life.</string>
+    <string name="food_budget_label">How much do you want to spend today? (KES)</string>
+    <string name="food_shuffle">Shuffle</string>
+    <string name="food_combos_fit">%1$d combo%2$s fit your limit</string>
+    <string name="food_nothing_under">Nothing under KES %1$s. Cheapest combo is KES %2$s.</string>
+    <string name="food_loading">Loading combos…</string>
+    <string name="food_best_picks">Best picks under KES %1$s</string>
+    <string name="food_tight_budget">Tight budget — skipping the 3-meal split. Pick what fits.</string>
+    <string name="food_browse">Browse combos</string>
+    <string name="food_browse_desc">All meal combos, filter by vibe.</string>
+    <string name="food_log_title">Log expense?</string>
+    <string name="food_account_to_charge">Account to charge</string>
+    <string name="food_just_suggest">Just suggest</string>
+    <string name="food_log_expense">Log expense</string>
+    <string name="food_logged">Logged</string>
+    <string name="food_noted">Noted</string>
+    <string name="food_error_eyebrow">Could not load</string>
+    <string name="food_empty">No combos available.</string>
     <string name="page_not_connected_eyebrow">Not connected</string>
     <string name="page_not_connected_message">This screen is not wired to data yet. The Android client is built against the Express API, so nothing here is mocked or hardcoded.</string>
 

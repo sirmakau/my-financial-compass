@@ -29,6 +29,20 @@
       "when": 1796471279200,
       "tag": "0003_slippery_scalphunter",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796484286511,
+      "tag": "0004_fearless_vargas",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796485067653,
+      "tag": "0005_lean_umar",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,134 @@
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  lt,
+  or,
+  type SQL,
+} from "drizzle-orm";
+import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
+import { accounts, transactions } from "../../db/schema.js";
+import type { CreateTransactionInput } from "./schemas.js";
+import type {
+  Transaction,
+  TransactionFilters,
+  TransactionStore,
+} from "./service.js";
+
+const escapeLike = (value: string): string => value.replace(/[%_\\]/g, "\\$&");
+
+const conditionsFor = (userId: string, filters: TransactionFilters): SQL[] => {
+  const conditions: SQL[] = [eq(transactions.userId, userId)];
+
+  if (filters.accountId) {
+    conditions.push(eq(transactions.accountId, filters.accountId));
+  }
+  if (filters.direction === "in") {
+    conditions.push(gte(transactions.amount, "0"));
+  } else if (filters.direction === "out") {
+    conditions.push(lt(transactions.amount, "0"));
+  }
+  if (filters.q) {
+    const pattern = `%${escapeLike(filters.q)}%`;
+    const search = or(
+      ilike(transactions.description, pattern),
+      ilike(transactions.counterparty, pattern),
+      ilike(transactions.mpesaRef, pattern),
+    );
+    if (search) {
+      conditions.push(search);
+    }
+  }
+
+  return conditions;
+};
+
+export function createDrizzleTransactionsStore(db: NeonHttpDatabase): TransactionStore {
+  return {
+    async listTransactions(userId, filters, limit, offset) {
+      const rows = await db
+        .select({
+          id: transactions.id,
+          accountId: transactions.accountId,
+          accountName: accounts.name,
+          description: transactions.description,
+          counterparty: transactions.counterparty,
+          mpesaRef: transactions.mpesaRef,
+          amount: transactions.amount,
+          source: transactions.source,
+          status: transactions.status,
+          occurredAt: transactions.occurredAt,
+        })
+        .from(transactions)
+        .leftJoin(accounts, eq(transactions.accountId, accounts.id))
+        .where(and(...conditionsFor(userId, filters)))
+        .orderBy(desc(transactions.occurredAt), asc(transactions.createdAt))
+        .limit(limit)
+        .offset(offset);
+
+      return rows.map((row) => ({
+        id: row.id,
+        accountId: row.accountId,
+        accountName: row.accountName,
+        description: row.description,
+        counterparty: row.counterparty,
+        mpesaRef: row.mpesaRef,
+        amount: Number(row.amount) || 0,
+        source: row.source,
+        status: row.status,
+        occurredAt: row.occurredAt.toISOString(),
+      }));
+    },
+
+    async countTransactions(userId, filters) {
+      const [row] = await db
+        .select({ value: count() })
+        .from(transactions)
+        .where(and(...conditionsFor(userId, filters)));
+      return Number(row?.value ?? 0);
+    },
+
+    async createTransaction(userId, input) {
+      const [row] = await db
+        .insert(transactions)
+        .values({
+          userId,
+          accountId: input.accountId ?? null,
+          categoryId: input.categoryId ?? null,
+          description: input.description,
+          counterparty: input.counterparty,
+          mpesaRef: input.mpesaRef,
+          amount: String(input.amount),
+          source: input.source,
+          status: input.status,
+          occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date(),
+        })
+        .returning();
+
+      if (!row) {
+        throw new Error("Transaction insert returned no row");
+      }
+
+      const [account] = row.accountId
+        ? await db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, row.accountId)).limit(1)
+        : [];
+
+      return {
+        id: row.id,
+        accountId: row.accountId,
+        accountName: account?.name ?? null,
+        description: row.description,
+        counterparty: row.counterparty,
+        mpesaRef: row.mpesaRef,
+        amount: Number(row.amount) || 0,
+        source: row.source,
+        status: row.status,
+        occurredAt: row.occurredAt.toISOString(),
+      };
+    },
+  };
+}

@@ -1,5 +1,6 @@
 package com.financialcompass;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -9,6 +10,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+
+import com.financialcompass.data.AuthRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,15 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Nothing in the shell is readable without a session; send the user to
+        // sign in before any API call is attempted.
+        if (!new AuthRepository(this).isSignedIn()) {
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_main);
 
         buildBottomNavigation();
@@ -77,7 +89,22 @@ public class MainActivity extends AppCompatActivity {
         String[] titles = getResources().getStringArray(R.array.page_titles);
         String[] subtitles = getResources().getStringArray(R.array.page_subtitles);
 
-        Fragment fragment = PageFragment.newInstance(titles[index], subtitles[index]);
+        Fragment fragment;
+        if (index == 0) {
+            fragment = new DashboardFragment();
+        } else if (index == 1) {
+            fragment = new AccountsFragment();
+        } else if (index == 2) {
+            fragment = new TransactionsFragment();
+        } else if (index == 3) {
+            fragment = new MessagesFragment();
+        } else if (index == 4) {
+            fragment = new ReportsFragment();
+        } else if (index == 5) {
+            fragment = new FoodFragment();
+        } else {
+            fragment = PageFragment.newInstance(titles[index], subtitles[index]);
+        }
         getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.content_container, fragment)

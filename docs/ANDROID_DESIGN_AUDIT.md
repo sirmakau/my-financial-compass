@@ -33,16 +33,17 @@ source of truth for both design and behaviour.
 
 ### Toolchain limitation
 
-This machine has no `java`, `javac`, `gradle`, `adb`, `sdkmanager`, `ANDROID_HOME` or
-Android SDK, and no browser for capturing the web app at phone width. As a result:
+At audit time this machine had no JDK, Gradle, Android SDK or browser. A local toolchain was
+later installed under `apps/android/.toolchain` (JDK 21, Gradle 8.11.1, Android SDK 35), so
+the APK now builds. The toolchain still has **no emulator binary, system image or AVD**, and no
+browser was added, so:
 
-- No APK can be built here.
+- The APK can be built here (`:app:assembleDebug`).
 - No Android screenshots can be produced or compared here.
 - No mobile-width screenshots of the web app can be produced here.
 
-Sections 7 and 10 of the brief (build, screenshot, pixel comparison) remain unverified
-until this runs on a machine with JDK 17, Android SDK 35 and a device/emulator. This audit
-is a code-level comparison only, and says so rather than claiming parity.
+Visual parity therefore remains unverified. This audit is a code-level comparison only, and
+says so rather than claiming parity.
 
 ## 2. What the web mobile layout actually is
 
@@ -133,17 +134,19 @@ Type scale observed on mobile:
 
 ## 3. Screen map
 
-Android currently has **no** corresponding screens. Every row below is a gap to be built.
+Progress update (2026-12-05): authentication, the dashboard and the accounts screen are now
+implemented natively and connected to the Express API; the other routes remain gaps. The
+"Status" column below reflects the audit at Phase 1 except where noted in the update column.
 
 | Web route | Web mobile content | Android target | Status |
 | --- | --- | --- | --- |
-| `/app` Dashboard | Page header + Quick add; net-worth card with 2×2 type tiles; M-Pesa available card with Fuliza progress; 3 KPI cards; cash-flow area chart with all/in/out/net toggle; spending donut with legend; recent transactions (8) | `fragment_dashboard.xml` + row layouts | Missing |
-| `/accounts` Accounts | Header actions (Verify categories, Reset balances, New account dialog); empty state; 1-column account cards with type icon tile, badge, balance, notes | `fragment_accounts.xml`, `dialog_account_form.xml`, `row_account.xml` | Missing |
-| `/transactions` Transactions | Search field + 3 filter selects in a card; table/list of rows with category select, direction colouring, edit/delete; pagination | `fragment_transactions.xml`, `row_transaction.xml`, filter sheet | Missing |
+| `/app` Dashboard | Page header + Quick add; net-worth card with 2×2 type tiles; M-Pesa available card with Fuliza progress; 3 KPI cards; cash-flow area chart with all/in/out/net toggle; spending donut with legend; recent transactions (8) | `fragment_dashboard.xml` + row layouts | Built: summary, M-Pesa and recent list. Charts and Quick add still missing |
+| `/accounts` Accounts | Header actions (Verify categories, Reset balances, New account dialog); empty state; 1-column account cards with type icon tile, badge, balance, notes | `fragment_accounts.xml`, `dialog_account_form.xml`, `row_account.xml` | Built: header, New account dialog, empty/error/loading states, account cards. Verify categories / Reset balances / delete / accrual missing |
+| `/transactions` Transactions | Search field + 3 filter selects in a card; table/list of rows with category select, direction colouring, edit/delete; pagination | `fragment_transactions.xml`, `item_transaction.xml` | Built: server-side search, account and direction filters, rows, loading/empty/error, pagination. Category filter, quick-add, edit/delete still missing (no API) |
 | `/import` Messages & Import | Inbox card with select-all/bulk actions and per-message rows; manual paste card with account select and parse action; parsed batch review with editable fields and confirm | `fragment_inbox.xml`, `row_inbox_message.xml`, `row_parsed_transaction.xml` | Missing |
 | `/reports` Reports | 4 summary cards; receivables aging table; AI insights card with generate button | `fragment_reports.xml`, `row_receivable.xml` | Missing |
 | `/food` Food Advisor | Budget/slot selector, combo list, category grid, purchase confirm dialog with account select | `fragment_food.xml`, `dialog_combo.xml` | Missing |
-| `/auth` Auth | Centred logo lockup, sign-in/create-account tabs, email + password fields, primary submit, privacy note, docs link | `activity_auth.xml` | Missing |
+| `/auth` Auth | Centred logo lockup, sign-in/create-account tabs, email + password fields, primary submit, privacy note, docs link | `activity_auth.xml` | Built: tabs, fields, submit, privacy note. Docs link missing |
 | `/Documentation` Documentation | Long-form documentation and diagrams | Native screen only if it can be generated from the same content; otherwise open the web docs | Deferred, justified |
 | `/` Landing, `/apps` | Marketing and APK download | No native screen (not part of the app) | Not applicable |
 
@@ -202,7 +205,8 @@ then screens wired to real data, then visual verification on a device.
 
 ## 7. Known limitations
 
-- Visual parity is **not** verified: no APK was built and no screenshots were compared.
+- Visual parity is **not** verified: the APK builds, but no emulator/system image is installed
+  and no screenshots were compared.
 - Card shadows are approximated with elevation; the web's coloured bloom and gradient
   borders cannot be reproduced exactly in XML.
 - Fonts are bundled: Inter, Space Grotesk and JetBrains Mono were instanced from the

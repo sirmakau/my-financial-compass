@@ -39,11 +39,15 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | Neon + Drizzle client | ✅ | Lazily configured; no connection required to boot |
 | API versioning shell | ✅ | `/api/v1` router |
 | Auth (register/login/refresh/logout/me) | ✅ | `server/src/modules/auth/*`; scrypt password hashes, HS256 access tokens, opaque rotating refresh tokens |
+| Dashboard summary API | ✅ | `GET /api/v1/dashboard/summary`; `server/src/modules/dashboard/*`, pure math + tests |
+| Accounts API | 🟡 | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/:id`, `POST /api/v1/accounts/:id/accrue-interest`; `server/src/modules/accounts/*`. Categories/verify/reset balances pending |
+| Transactions API | 🟡 | `GET /api/v1/transactions` with search, account, direction and pagination; `server/src/modules/transactions/*`. Create/edit/delete still pending |
 | Sessions, devices, refresh rotation | ✅ | `users`, `sessions`, `devices` tables; migration `0003_slippery_scalphunter.sql`; device upsert on register/login |
 | Validation middleware | ✅ | `validateBody` (`server/src/middleware/validate.ts`) on every auth route |
 | Rate limiting, security headers | ✅ | Fixed-window limiter on `/api/v1/auth`; helmet defaults (CSP off because the SPA is served from the same process) |
-| Server tests | ✅ | 7 auth tests (`node:test` + `fetch`), in-memory store, no database needed |
-| Auth migration applied to Neon | ⬜ | SQL generated; needs `DATABASE_URL` and `npm run db:migrate` |
+| Server tests | ✅ | 22 tests (`node:test` + `fetch`): auth, dashboard, account validation, transactions query and routes; in-memory stores, no database needed |
+| Auth migration applied to Neon | ✅ | `0003_slippery_scalphunter.sql` applied via `psql` (users, sessions, devices) |
+| Accounts/transactions migration applied to Neon | ✅ | `0004_fearless_vargas.sql` applied via `psql` (accounts, transactions + FKs/indexes) |
 
 ## Phase 3 — Database and migration ⬜
 
@@ -79,16 +83,22 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 - [x] Java + XML project scaffold under `apps/android` (Gradle, manifest, `MainActivity`, theme, strings)
 - [x] `docs/ANDROID_DESIGN_AUDIT.md` — web mobile tokens, screen map, gap analysis
 - [x] Design system resources: semantic light/dark palette, dimens, type appearances, card/button/field/pill styles, Material 3 theme
-- [ ] First successful Gradle build / device install
+- [x] Gradle build succeeds (`:app:assembleDebug` with the local SDK/JDK toolchain)
+- [ ] Device install and rendered-screen check (no emulator/system image available)
 - [x] Navigation shell (56dp top bar, scrollable 7-item bottom nav, fragment destinations)
 - [x] Launcher icon from the web logo (legacy, round, adaptive)
 - [x] Bundled Inter / Space Grotesk / JetBrains Mono (instanced, Latin subset)
 - [ ] Inbox badge on the Messages tab (needs a pending count from the API)
-- [ ] Remaining reusable components (stat tile, list row, empty/loading/error states)
-- [ ] Screen bodies connected to a repository layer
-- [ ] Auth, Retrofit/OkHttp client, repository layer
+- [x] Reusable components: stat tiles, account card, dashboard transaction row, empty/loading/error states
+- [x] Auth screen, OkHttp client, auth/finance repository layer
+- [x] Dashboard screen connected to `/api/v1/dashboard/summary`
+- [x] Accounts screen connected to `GET`/`POST /api/v1/accounts` (list, empty, error, create)
+- [x] Account delete and interest accrual (API + Android); verify categories and reset balances remain
+- [x] Transactions screen connected to `GET /api/v1/transactions` (search, account and direction filters, pagination, loading/empty/error)
+- [x] Reports screen (server + Android)
+- [~] M-Pesa inbox/import (server + Android basic)
+- [x] Food screen (server static combos + Android)
 - [ ] SQLite persistence and WorkManager sync
-- [ ] Dashboard, accounts, transactions, M-Pesa, reports, food, settings
 - [ ] APK build pipeline and download route
 
 ## Phase 7 — M-Pesa ingestion ⬜
@@ -153,3 +163,10 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | 2026-12-05 | `npm run typecheck` (server, after auth) | pass |
 | 2026-12-05 | `npm test -w @mfc/server` | 7/7 auth tests pass (register, duplicate, login, rotation, replay, logout, validation, `/me`) |
 | 2026-12-05 | `npm run db:generate -w @mfc/server` | generated `0003_slippery_scalphunter.sql` (users, sessions, devices + indexes/FKs); not applied — no `DATABASE_URL` |
+| 2026-12-05 | `npm test -w @mfc/server` (after accounts) | 16/16 pass (auth, dashboard, account validation) |
+| 2026-12-05 | `gradle :app:assembleDebug` (after accounts) | success; `app/build/outputs/apk/debug/app-debug.apk` |
+| 2026-12-05 | `npm test -w @mfc/server` (after transactions) | 22/22 pass (auth, dashboard, accounts, transactions query/route) |
+| 2026-12-05 | `gradle :app:assembleDebug` (after transactions) | success; `app/build/outputs/apk/debug/app-debug.apk` rebuilt |
+| 2026-12-05 | `npm run db:migrate` (accounts/transactions) | applied `0003` + `0004` to Neon; tables and FKs created |
+| 2026-12-05 | Finance endpoints against Neon | register → create investment account → backdated accrual → interest transaction → delete → empty lists, all HTTP 200/201/204 |
+| 2026-12-05 | Android visual check | Not possible: no emulator binary or system image is installed; screenshots and pixel comparison remain unverified |

@@ -1,0 +1,328 @@
+# FREEBUFF TASK: REPLICATE THE EXISTING WEB MOBILE DESIGN IN THE NATIVE ANDROID APK
+
+You are working on my existing **My Financial Compass** project.
+
+Your task is to make the existing Android APK visually match the **mobile experience of the current web application**.
+
+The web application is the design reference. The existing Android application is the implementation target.
+
+I want the Android application to look and feel like the web application's mobile layout, including its navigation, dashboard, cards, typography, colors, spacing, icons, forms, tables, charts, and other interface components.
+
+## 1. INSPECT BOTH CODEBASES FIRST
+
+Before changing anything:
+
+1. Inspect the existing React web application.
+2. Inspect its responsive mobile layouts.
+3. Inspect the existing Android Java project.
+4. Identify the current Android screens and navigation structure.
+5. Identify reusable design patterns and components in the web application.
+6. Compare corresponding web and Android screens.
+7. Document the differences.
+
+Pay particular attention to the web application's appearance at actual phone-sized viewport widths.
+
+Do not use the desktop layout as the reference.
+
+The target is the mobile version of the web application.
+
+## 2. DESIGN REPLICATION
+
+Recreate the web application's mobile visual design in native Android Java and XML.
+
+Match the following:
+
+### Overall appearance
+- Background colors.
+- Primary and secondary colors.
+- Surface colors.
+- Borders.
+- Corner radii.
+- Shadows and elevation.
+- Spacing system.
+- Content widths.
+- Padding and margins.
+- Typography.
+- Font weights.
+- Icon styles.
+- Dividers.
+
+### Navigation
+- Bottom navigation or other mobile navigation patterns.
+- Navigation icons.
+- Selected and unselected states.
+- Navigation labels.
+- Header layout.
+- Page titles.
+- Action buttons.
+- Navigation transitions.
+
+### Components
+- Dashboard summary cards.
+- Account cards.
+- Transaction lists.
+- Status indicators.
+- Balance displays.
+- Charts.
+- Progress indicators.
+- Input fields.
+- Dropdowns.
+- Search fields.
+- Dialogs.
+- Bottom sheets.
+- Confirmation messages.
+- Empty states.
+- Loading states.
+- Error states.
+
+### Responsive behavior
+
+Study how the web application adapts to smaller screens.
+
+Recreate that behavior using native Android layouts.
+
+The Android interface must:
+- Fit different phone screen sizes.
+- Avoid horizontal overflow.
+- Respect system status and navigation bars.
+- Support scrolling naturally.
+- Handle the on-screen keyboard correctly.
+- Maintain readable typography.
+- Avoid clipped cards and buttons.
+
+## 3. SCREEN-BY-SCREEN IMPLEMENTATION
+
+Inspect the existing web application and identify all its current mobile screens.
+
+At minimum, investigate:
+
+- Dashboard.
+- Accounts.
+- Transactions.
+- M-Pesa.
+- Import.
+- Inbox.
+- Reports.
+- Food.
+- Settings.
+- Authentication screens.
+
+Only implement screens that exist in the actual project or are already part of its planned functionality.
+
+For every screen:
+
+1. Inspect the web mobile version.
+2. Identify its layout and components.
+3. Inspect the corresponding Android screen.
+4. Recreate the design using native Android XML.
+5. Connect the screen to the existing Android Java architecture.
+6. Verify that it renders correctly on a phone-sized viewport.
+
+Do not create a generic Android dashboard that merely resembles the website's colors.
+
+The goal is a faithful visual recreation of the actual mobile web interface.
+
+## 4. STRICT ANDROID TECHNOLOGY REQUIREMENTS
+
+The Android implementation must remain:
+
+- Native Android.
+- Java only.
+- XML layouts.
+- AndroidX.
+- Material Components where appropriate.
+
+Do not use:
+
+- Kotlin.
+- Jetpack Compose.
+- React Native.
+- Capacitor.
+- Ionic.
+- WebView.
+- Embedded website pages.
+- Screenshots of the website as Android screens.
+
+Do not simply load the web application inside the APK.
+
+Every screen must be implemented as a genuine native Android interface.
+
+## 5. PRESERVE EXISTING ANDROID FUNCTIONALITY
+
+This is a design migration, not a complete application rewrite.
+
+Preserve the existing:
+
+- Java business logic.
+- API integration.
+- Authentication.
+- Repositories.
+- Local SQLite storage.
+- Offline functionality.
+- Synchronization.
+- M-Pesa ingestion.
+- Notification monitoring.
+- WorkManager jobs.
+- Financial calculations.
+- Navigation logic where appropriate.
+
+Do not replace working functionality with static mockups.
+
+Do not hardcode financial values to make the UI look correct.
+
+All displayed information must continue to come from the existing Android data layer and shared backend.
+
+Where the web application has a component that Android does not yet support, implement the required native equivalent without compromising the architecture.
+
+## 6. CREATE A CONSISTENT ANDROID DESIGN SYSTEM
+
+Create reusable Android resources for the design.
+
+Suggested structure:
+
+```text
+res/
+  values/
+    colors.xml
+    dimens.xml
+    strings.xml
+    themes.xml
+    styles.xml
+
+  drawable/
+    backgrounds/
+    cards/
+    icons/
+    selectors/
+
+  layout/
+    activity_main.xml
+    fragment_dashboard.xml
+    fragment_accounts.xml
+    fragment_transactions.xml
+    fragment_mpesa.xml
+    fragment_reports.xml
+    fragment_food.xml
+    fragment_settings.xml
+```
+
+Adapt this structure to the existing project.
+
+Avoid duplicating styles and dimensions across individual screens.
+
+Create reusable Java/XML components for repeated UI patterns where appropriate.
+
+The same card design should look consistent everywhere.
+
+## 7. VISUAL VERIFICATION
+
+Do not rely only on code inspection.
+
+Build the APK and inspect the actual rendered Android screens.
+
+Compare the Android screenshots with screenshots of the web application's mobile layout.
+
+Check:
+
+- Overall similarity.
+- Spacing.
+- Typography.
+- Colors.
+- Card proportions.
+- Navigation placement.
+- Icon alignment.
+- Scroll behavior.
+- Screen overflow.
+- Keyboard behavior.
+- Dark/light theme behavior if supported.
+
+Fix visible differences before considering a screen complete.
+
+Use the same viewport dimensions when comparing screenshots where possible.
+
+If Android tooling or an emulator is unavailable, document what could not be visually verified. Do not claim visual parity without checking rendered screens.
+
+## 8. IMPLEMENTATION ORDER
+
+Work in this order:
+
+**Phase 1: Audit**
+- Inspect both applications.
+- Identify the mobile design system.
+- Map web screens to Android screens.
+- Document the differences.
+
+**Phase 2: Design system**
+- Extract colors, dimensions, typography, icons, and component styles.
+- Create reusable Android resources.
+- Establish consistent themes.
+
+**Phase 3: Navigation and shared components**
+- Recreate mobile navigation.
+- Recreate headers.
+- Recreate reusable cards, buttons, fields, and status indicators.
+
+**Phase 4: Screen migration**
+- Dashboard.
+- Accounts.
+- Transactions.
+- M-Pesa and inbox.
+- Reports.
+- Food.
+- Settings.
+- Authentication.
+
+**Phase 5: Functional integration**
+- Connect every screen to the existing Java repositories.
+- Preserve API calls.
+- Preserve offline behavior.
+- Preserve notification monitoring.
+- Verify loading, empty, error, and success states.
+
+**Phase 6: Visual testing**
+- Build the APK.
+- Capture screenshots.
+- Compare against the web mobile interface.
+- Correct inconsistencies.
+- Test on different screen sizes where possible.
+
+## 9. IMPORTANT RULES
+
+1. The existing web application's mobile design is the visual source of truth.
+2. The existing Android APK codebase is the implementation target.
+3. This must remain a native Java Android application.
+4. Do not introduce Kotlin.
+5. Do not use WebView.
+6. Do not rebuild the web application.
+7. Do not redesign the product according to your own preferences.
+8. Do not remove existing functionality.
+9. Do not replace real data with mock data.
+10. Do not introduce a second backend.
+11. Reuse the existing API and data architecture.
+12. Prioritize visual accuracy and functional correctness equally.
+13. Document screens that cannot yet be replicated and explain why.
+
+## 10. FINAL DELIVERABLES
+
+Provide:
+
+- Updated native Android Java codebase.
+- Updated XML layouts.
+- Reusable Android design resources.
+- Updated navigation.
+- Working screens connected to existing functionality.
+- Successfully built APK.
+- Screenshots of the completed Android screens.
+- A design comparison report.
+- A list of remaining differences or limitations.
+
+At completion, report:
+
+1. Screens successfully replicated.
+2. Screens still incomplete.
+3. Existing functionality preserved.
+4. New or modified files.
+5. Build and test results.
+6. APK output location.
+
+**FINAL OBJECTIVE: When someone opens My Financial Compass on Android, the experience should look almost identical to opening the existing web application on a mobile browser, but everything must be rendered using genuine native Android Java and XML components.**

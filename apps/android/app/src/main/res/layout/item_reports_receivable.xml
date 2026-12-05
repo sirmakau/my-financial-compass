@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/spacing_2"
+    android:paddingBottom="@dimen/spacing_2">
+
+    <TextView
+        android:id="@+id/reports_receivable_name"
+        style="@style/TextAppearance.MyFinancialCompass.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2" />
+
+    <TextView
+        android:id="@+id/reports_receivable_subtype"
+        style="@style/TextAppearance.MyFinancialCompass.Meta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/reports_receivable_amount"
+        style="@style/TextAppearance.MyFinancialCompass.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end" />
+
+    <TextView
+        android:id="@+id/reports_receivable_days"
+        style="@style/TextAppearance.MyFinancialCompass.Meta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end" />
+</LinearLayout>

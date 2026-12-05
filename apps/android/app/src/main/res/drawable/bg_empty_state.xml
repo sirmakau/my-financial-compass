@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dashed empty-state card, matching the web's border-dashed delete-zone card. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/colorCard" />
+    <stroke
+        android:width="@dimen/card_stroke_width"
+        android:color="@color/colorBorder"
+        android:dashWidth="6dp"
+        android:dashGap="4dp" />
+    <corners android:radius="@dimen/radius_card" />
+</shape>

@@ -1,0 +1,192 @@
+package com.financialcompass;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
+
+import com.financialcompass.data.AuthRepository;
+import com.financialcompass.data.FinanceRepository;
+import com.financialcompass.data.ResultCallback;
+import com.financialcompass.model.DashboardSummary;
+import com.financialcompass.util.MoneyFormat;
+import com.google.android.material.button.MaterialButton;
+
+/**
+ * Live dashboard. Until the request completes the screen shows a spinner; it
+ * never renders placeholder balances. A failed request shows the server's
+ * message with a retry action.
+ */
+public class DashboardFragment extends Fragment {
+
+    private AuthRepository auth;
+    private FinanceRepository finance;
+
+    private ProgressBar loading;
+    private View errorCard;
+    private TextView errorMessage;
+    private View content;
+    private TextView noAccounts;
+    private TextView netWorth;
+    private TextView cash;
+    private TextView investments;
+    private TextView debt;
+    private TextView receivables;
+    private View mpesaCard;
+    private TextView mpesaAvailable;
+    private TextView mpesaMeta;
+    private TextView income;
+    private TextView expenses;
+    private TextView net;
+    private LinearLayout recentContainer;
+    private TextView recentEmpty;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_dashboard, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        auth = new AuthRepository(requireContext());
+        finance = new FinanceRepository(auth);
+
+        loading = view.findViewById(R.id.dashboard_loading);
+        errorCard = view.findViewById(R.id.dashboard_error);
+        errorMessage = view.findViewById(R.id.dashboard_error_message);
+        content = view.findViewById(R.id.dashboard_content);
+        noAccounts = view.findViewById(R.id.dashboard_no_accounts);
+        netWorth = view.findViewById(R.id.dashboard_net_worth);
+        cash = view.findViewById(R.id.dashboard_cash);
+        investments = view.findViewById(R.id.dashboard_investments);
+        debt = view.findViewById(R.id.dashboard_debt);
+        receivables = view.findViewById(R.id.dashboard_receivables);
+        mpesaCard = view.findViewById(R.id.dashboard_mpesa_card);
+        mpesaAvailable = view.findViewById(R.id.dashboard_mpesa_available);
+        mpesaMeta = view.findViewById(R.id.dashboard_mpesa_meta);
+        income = view.findViewById(R.id.dashboard_income);
+        expenses = view.findViewById(R.id.dashboard_expenses);
+        net = view.findViewById(R.id.dashboard_net);
+        recentContainer = view.findViewById(R.id.dashboard_recent_container);
+        recentEmpty = view.findViewById(R.id.dashboard_recent_empty);
+
+        MaterialButton retry = view.findViewById(R.id.dashboard_retry);
+        retry.setOnClickListener(v -> load());
+
+        load();
+    }
+
+    private void load() {
+        if (loading == null) {
+            return;
+        }
+        loading.setVisibility(View.VISIBLE);
+        errorCard.setVisibility(View.GONE);
+        content.setVisibility(View.GONE);
+
+        finance.loadDashboard(new ResultCallback<DashboardSummary>() {
+            @Override
+            public void onSuccess(DashboardSummary summary) {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                render(summary);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                loading.setVisibility(View.GONE);
+                content.setVisibility(View.GONE);
+
+                if (!auth.isSignedIn()) {
+                    // The refresh token was rejected; send the user back to auth.
+                    Intent intent = new Intent(requireContext(), AuthActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    requireActivity().finish();
+                    return;
+                }
+
+                errorMessage.setText(message);
+                errorCard.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void render(DashboardSummary summary) {
+        loading.setVisibility(View.GONE);
+        errorCard.setVisibility(View.GONE);
+        content.setVisibility(View.VISIBLE);
+
+        noAccounts.setVisibility(summary.hasAccounts ? View.GONE : View.VISIBLE);
+
+        netWorth.setText(MoneyFormat.kes(summary.netWorth));
+        cash.setText(MoneyFormat.kes(summary.cash));
+        investments.setText(MoneyFormat.kes(summary.investments));
+        debt.setText(MoneyFormat.kes(summary.debt));
+        receivables.setText(MoneyFormat.kes(summary.receivables));
+
+        boolean showMpesa = summary.mpesaCash > 0 || summary.hasFuliza;
+        mpesaCard.setVisibility(showMpesa ? View.VISIBLE : View.GONE);
+        if (showMpesa) {
+            mpesaAvailable.setText(MoneyFormat.kes(summary.mpesaAvailable, summary.mpesaAvailable < 0));
+            mpesaAvailable.setTextColor(ContextCompat.getColor(requireContext(),
+                    summary.mpesaAvailable < 0 ? R.color.colorOutflow : R.color.colorForeground));
+            if (summary.mpesaAvailable < 0) {
+                mpesaMeta.setText(getString(R.string.dashboard_mpesa_fuliza_owed,
+                        MoneyFormat.kes(summary.fulizaOwed)));
+            } else if (summary.hasFuliza) {
+                mpesaMeta.setText(R.string.dashboard_mpesa_fuliza_paid);
+            } else {
+                mpesaMeta.setText(getString(R.string.dashboard_mpesa_cash,
+                        MoneyFormat.kes(summary.mpesaCash)));
+            }
+        }
+
+        income.setText(MoneyFormat.kes(summary.incomeThisMonth));
+        expenses.setText(MoneyFormat.kes(summary.expensesThisMonth));
+        net.setText(MoneyFormat.kes(summary.netThisMonth, true));
+        net.setTextColor(ContextCompat.getColor(requireContext(),
+                summary.netThisMonth >= 0 ? R.color.colorInflow : R.color.colorOutflow));
+
+        renderRecent(summary);
+    }
+
+    private void renderRecent(DashboardSummary summary) {
+        recentContainer.removeAllViews();
+        if (summary.recentTransactions.isEmpty()) {
+            recentEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        recentEmpty.setVisibility(View.GONE);
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (DashboardSummary.RecentTransaction transaction : summary.recentTransactions) {
+            View row = inflater.inflate(R.layout.item_dashboard_transaction, recentContainer, false);
+            ((TextView) row.findViewById(R.id.transaction_title)).setText(transaction.title);
+            ((TextView) row.findViewById(R.id.transaction_date))
+                    .setText(MoneyFormat.dateTime(transaction.occurredAt));
+            TextView amount = row.findViewById(R.id.transaction_amount);
+            amount.setText(MoneyFormat.kes(transaction.amount, true));
+            amount.setTextColor(ContextCompat.getColor(requireContext(),
+                    transaction.amount >= 0 ? R.color.colorInflow : R.color.colorOutflow));
+            recentContainer.addView(row);
+        }
+    }
+}

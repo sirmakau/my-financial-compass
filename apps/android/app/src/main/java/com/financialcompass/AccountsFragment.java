@@ -45,7 +45,7 @@ public class AccountsFragment extends Fragment {
     private ProgressBar loading;
     private View errorCard;
     private TextView errorMessage;
-    private TextView empty;
+    private View empty;
     private LinearLayout container;
 
     @Nullable

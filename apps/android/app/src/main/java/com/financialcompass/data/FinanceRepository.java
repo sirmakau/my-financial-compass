@@ -80,11 +80,19 @@ public final class FinanceRepository {
                 JSONObject body = new JSONObject()
                         .put("name", name)
                         .put("type", type)
-                        .put("balance", balance)
-                        .put("subtype", subtype == null ? JSONObject.NULL : subtype)
-                        .put("notes", notes == null ? JSONObject.NULL : notes)
-                        .put("interestRate", interestRate == null ? JSONObject.NULL : interestRate)
-                        .put("creditLimit", creditLimit == null ? JSONObject.NULL : creditLimit);
+                        .put("balance", balance);
+                if (subtype != null) {
+                    body.put("subtype", subtype);
+                }
+                if (notes != null) {
+                    body.put("notes", notes);
+                }
+                if (interestRate != null) {
+                    body.put("interestRate", interestRate);
+                }
+                if (creditLimit != null) {
+                    body.put("creditLimit", creditLimit);
+                }
                 ApiClient.Result result = withAuth(token ->
                         ApiClient.post("/api/v1/accounts", body, token));
                 if (!result.isSuccessful() || result.json == null) {

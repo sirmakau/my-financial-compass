@@ -53,6 +53,15 @@ public final class ApiClient {
         return post(path, body, null);
     }
 
+    public static Result postWebhook(String path, JSONObject body, String ledgerKey) throws IOException {
+        Request.Builder builder = new Request.Builder()
+                .url(BASE_URL + path)
+                .post(RequestBody.create(body.toString(), JSON))
+                .header("Accept", "application/json")
+                .header("x-ledger-key", ledgerKey);
+        return execute(builder.build());
+    }
+
     public static Result post(String path, JSONObject body, String accessToken) throws IOException {
         Request.Builder builder = new Request.Builder()
                 .url(BASE_URL + path)

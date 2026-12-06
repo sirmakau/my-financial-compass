@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment;
 import com.financialcompass.data.AuthRepository;
 import com.financialcompass.data.FinanceRepository;
 import com.financialcompass.data.ResultCallback;
+import com.financialcompass.data.TokenStore;
 import com.financialcompass.model.Account;
 import com.financialcompass.model.ParsedMpesa;
 import com.financialcompass.model.SmsInboxItem;
@@ -130,6 +131,7 @@ public class MessagesFragment extends Fragment {
                             @Override
                             public void onSuccess(String token) {
                                 if (!isAdded() || getView() == null) return;
+                                new TokenStore(requireContext()).saveSmsKey(token);
                                 if (token == null || token.isEmpty()) {
                                     keyView.setText(getString(R.string.messages_no_key));
                                 } else {
@@ -345,6 +347,7 @@ public class MessagesFragment extends Fragment {
             @Override
             public void onSuccess(String token) {
                 if (!isAdded()) return;
+                new TokenStore(requireContext()).saveSmsKey(token);
                 keyView.setText(token == null || token.isEmpty() ? getString(R.string.messages_no_key) : token);
             }
 

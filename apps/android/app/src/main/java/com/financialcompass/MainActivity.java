@@ -1,6 +1,8 @@
 package com.financialcompass;
 
 import android.content.Intent;
+import android.os.Build;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -9,6 +11,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.financialcompass.data.AuthRepository;
@@ -50,6 +54,35 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_main);
+
+        List<String> needed = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECEIVE_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(android.Manifest.permission.RECEIVE_SMS);
+        }
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(android.Manifest.permission.READ_SMS);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(android.Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(this,
+                    needed.toArray(new String[0]), 1001);
+        }
+
+        // Start the background SMS sync service once we have SMS read access.
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_SMS)
+                == PackageManager.PERMISSION_GRANTED) {
+            try {
+                startForegroundService(new Intent(this, MpesaSmsService.class));
+            } catch (Exception e) {
+                android.util.Log.e("MainActivity", "Failed to start SMS sync service", e);
+            }
+        }
 
         buildBottomNavigation();
 

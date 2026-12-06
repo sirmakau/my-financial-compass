@@ -24,6 +24,7 @@ public final class TokenStore {
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_EXPIRES_AT = "access_expires_at";
     private static final String KEY_DEVICE_ID = "device_id";
+    private static final String KEY_SMS_KEY = "sms_key";
 
     private final SharedPreferences prefs;
 
@@ -61,6 +62,18 @@ public final class TokenStore {
 
     public long accessExpiresAt() {
         return prefs.getLong(KEY_EXPIRES_AT, 0L);
+    }
+
+    public String smsKey() {
+        return prefs.getString(KEY_SMS_KEY, null);
+    }
+
+    public void saveSmsKey(String smsKey) {
+        if (smsKey == null || smsKey.isEmpty()) {
+            prefs.edit().remove(KEY_SMS_KEY).apply();
+        } else {
+            prefs.edit().putString(KEY_SMS_KEY, smsKey).apply();
+        }
     }
 
     public String deviceId() {

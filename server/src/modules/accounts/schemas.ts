@@ -6,6 +6,7 @@ const optionalText = (max: number) =>
     .trim()
     .max(max)
     .optional()
+    .nullable()
     .transform((value) => (value ? value : null));
 
 /**

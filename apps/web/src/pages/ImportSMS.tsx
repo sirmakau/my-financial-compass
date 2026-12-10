@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api, API_BASE_URL } from "@/lib/api";
 import { useAccounts, useCategories, useCreateTransactionsBatch } from "@/hooks/useFinance";
 import { useAuth } from "@/hooks/useAuth";
 import { formatKES, isoToLocalInputValue } from "@/lib/format";
@@ -17,10 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { TrendingUp, Loader2, AlertCircle, Check, X, AlertTriangle, Inbox as InboxIcon, KeyRound, Copy, Trash2, Plus, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
-const ENDPOINT = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/sms-webhook`;
-
-const randomToken = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+const ENDPOINT = `${API_BASE_URL}/sms-inbox/webhook`;
 
 
 interface ParsedTxn {
@@ -65,13 +62,8 @@ const ImportSMS = () => {
   const inbox = useQuery({
     queryKey: ["sms_inbox"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sms_inbox")
-        .select("*")
-        .eq("status", "pending")
-        .order("received_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      const data = await api<{ items: { id: string; body: string; sender: string | null }[] }>("/sms-inbox");
+      return data.items;
     },
     refetchInterval: 30000,
   });
@@ -80,8 +72,8 @@ const ImportSMS = () => {
     queryKey: ["sms_key", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("sms_webhook_keys").select("token").maybeSingle();
-      return data?.token ?? null;
+      const data = await api<{ token: string | null }>("/sms-inbox/key");
+      return data.token;
     },
   });
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -100,14 +92,17 @@ const ImportSMS = () => {
 
   const genKey = async () => {
     if (!user) return;
-    const { error } = await supabase.from("sms_webhook_keys").upsert({ user_id: user.id, token: randomToken() });
-    if (error) return toast.error("Could not create key");
-    toast.success(key.data ? "Key replaced — update your phone" : "Key created");
-    qc.invalidateQueries({ queryKey: ["sms_key"] });
+    try {
+      await api("/sms-inbox/key", { method: "POST" });
+      toast.success(key.data ? "Key replaced — update your phone" : "Key created");
+      qc.invalidateQueries({ queryKey: ["sms_key"] });
+    } catch {
+      toast.error("Could not create key");
+    }
   };
 
   const dismissMessage = async (id: string) => {
-    await supabase.from("sms_inbox").update({ status: "dismissed", processed_at: new Date().toISOString() }).eq("id", id);
+    await api(`/sms-inbox/${id}/dismiss`, { method: "POST" });
     setInboxIds((ids) => ids.filter((i) => i !== id));
     qc.invalidateQueries({ queryKey: ["sms_inbox"] });
     qc.invalidateQueries({ queryKey: ["sms_inbox_count"] });
@@ -136,8 +131,9 @@ const ImportSMS = () => {
     const ids = new URLSearchParams(window.location.search).get("inbox");
     if (!ids) return;
     const list = ids.split(",").filter(Boolean);
-    supabase.from("sms_inbox").select("id, body").in("id", list).then(({ data }) => {
-      if (data?.length) {
+    api<{ items: { id: string; body: string }[] }>("/sms-inbox").then(({ items }) => {
+      const data = items.filter((item) => list.includes(item.id));
+      if (data.length) {
         setText(data.map((d) => d.body).join("\n\n"));
         setInboxIds(data.map((d) => d.id));
         toast.info(`Loaded ${data.length} SMS from inbox — tap Parse to review.`);
@@ -181,12 +177,39 @@ const ImportSMS = () => {
     if (!accountId) return toast.error("Select the default M-Pesa account to import into");
     setParsing(true);
     try {
-      const { data, error } = await supabase.functions.invoke("parse-mpesa", {
-        body: { messages: text, categories: cats.map((c) => c.name) },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const parsed: ParsedTxn[] = data?.transactions ?? [];
+      interface ApiParsed {
+        mpesaRef: string | null;
+        type: string;
+        subtype?: ParsedTxn["subtype"];
+        amount: number;
+        counterparty: string | null;
+        occurredAt: string;
+        description: string;
+        suggestedCategory: string;
+        rawMessage: string;
+        confidence: number;
+        target?: ParsedTxn["target"];
+        sourceAccountHint?: string | null;
+      }
+
+      const data = await api<{ transactions: ApiParsed[]; warnings?: string[]; errors?: string[] }>(
+        "/mpesa/parse",
+        { method: "POST", body: { messages: text, categories: cats.map((c) => c.name) } },
+      );
+      const parsed: ParsedTxn[] = (data?.transactions ?? []).map((p) => ({
+        mpesa_ref: p.mpesaRef,
+        type: p.type,
+        subtype: p.subtype,
+        amount: p.amount,
+        counterparty: p.counterparty,
+        occurred_at: p.occurredAt,
+        description: p.description,
+        suggested_category: p.suggestedCategory,
+        raw_message: p.rawMessage,
+        confidence: p.confidence,
+        target: p.target,
+        source_account_hint: p.sourceAccountHint ?? null,
+      }));
       setWarnings(Array.isArray(data?.warnings) ? data.warnings : []);
       setErrors(Array.isArray(data?.errors) ? data.errors : []);
       if (parsed.length === 0) {
@@ -227,12 +250,10 @@ const ImportSMS = () => {
     // Pre-check duplicates by mpesa_ref to keep imports idempotent across pages.
     const refs = selected.map((r) => r.mpesa_ref).filter((x): x is string => !!x);
     if (refs.length > 0) {
-      const { data: existing, error: dupErr } = await supabase
-        .from("transactions")
-        .select("mpesa_ref")
-        .in("mpesa_ref", refs);
-      if (dupErr) return toast.error(dupErr.message);
-      const dupSet = new Set((existing ?? []).map((e) => e.mpesa_ref));
+      const existing = await api<{ transactions: { mpesaRef: string | null }[] }>(
+        "/transactions?limit=1000&offset=0&direction=all",
+      );
+      const dupSet = new Set(existing.transactions.map((e) => e.mpesaRef).filter(Boolean));
       const skipped = selected.filter((r) => r.mpesa_ref && dupSet.has(r.mpesa_ref));
       if (skipped.length > 0) {
         selected = selected.filter((r) => !r.mpesa_ref || !dupSet.has(r.mpesa_ref));
@@ -268,7 +289,9 @@ const ImportSMS = () => {
       }));
       toast.success(`Imported ${selected.length} transaction${selected.length > 1 ? "s" : ""}`);
       if (inboxIds.length) {
-        await supabase.from("sms_inbox").update({ status: "approved", processed_at: new Date().toISOString() }).in("id", inboxIds);
+        for (const id of inboxIds) {
+          await api(`/sms-inbox/${id}/approve`, { method: "POST" }).catch(() => undefined);
+        }
         setInboxIds([]);
         qc.invalidateQueries({ queryKey: ["sms_inbox"] });
         qc.invalidateQueries({ queryKey: ["sms_inbox_count"] });

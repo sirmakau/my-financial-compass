@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { api, ApiError } from "@/lib/api";
 
 export type BackendStatus = "online" | "offline" | "degraded" | "checking";
 
@@ -8,18 +8,12 @@ const PING_INTERVAL_MS = 25_000;
 async function ping(): Promise<BackendStatus> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   try {
-    // Cheap head request against a public table with RLS — if it errors on network, we know.
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const { error } = await supabase.from("accounts").select("id", { head: true, count: "exact" }).limit(1);
-    clearTimeout(timer);
-    if (error) {
-      if (/fetch|network|Failed/i.test(error.message)) return "offline";
-      return "degraded";
-    }
+    // The API root answers { status: "ready" } without needing auth.
+    await api("/", { auth: false });
     return "online";
-  } catch (e) {
-    const msg = (e as Error).message ?? "";
+  } catch (err) {
+    if (err instanceof ApiError) return "degraded";
+    const msg = (err as Error).message ?? "";
     if (/abort|network|fetch/i.test(msg)) return "offline";
     return "degraded";
   }

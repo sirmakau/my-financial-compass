@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -9,6 +9,14 @@ import { formatKES } from "@/lib/format";
 import { toast } from "sonner";
 
 type SnapAcct = { name: string; type: string; balance: number };
+
+interface Snapshot {
+  id: string;
+  snapshotAt: string;
+  note: string | null;
+  totalNetWorth: string | number;
+  accountsData: SnapAcct[];
+}
 
 export function ResetBalances() {
   const qc = useQueryClient();
@@ -20,21 +28,23 @@ export function ResetBalances() {
     queryKey: ["account_snapshots"],
     enabled: open,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("account_snapshots").select("*").order("snapshot_at", { ascending: false }).limit(10);
-      if (error) throw error;
-      return data;
+      const data = await api<{ snapshots: Snapshot[] }>("/accounts/snapshots");
+      return data.snapshots;
     },
   });
 
   const reset = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("reset_user_accounts", { p_note: note || null });
-    setBusy(false);
-    if (error) return toast.error("Could not reset balances");
-    toast.success("Balances reset — snapshot saved");
-    setNote("");
-    qc.invalidateQueries();
+    try {
+      await api("/accounts/reset", { method: "POST", body: { note: note || null } });
+      toast.success("Balances reset — snapshot saved");
+      setNote("");
+      qc.invalidateQueries();
+    } catch {
+      toast.error("Could not reset balances");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -57,11 +67,11 @@ export function ResetBalances() {
           {snaps.data?.map((s) => (
             <div key={s.id} className="rounded-md border border-border p-2 text-xs">
               <div className="flex justify-between font-medium">
-                <span>{new Date(s.snapshot_at).toLocaleString()}</span>
-                <span className="font-mono">{formatKES(Number(s.total_net_worth))}</span>
+                <span>{new Date(s.snapshotAt).toLocaleString()}</span>
+                <span className="font-mono">{formatKES(Number(s.totalNetWorth))}</span>
               </div>
               {s.note && <p className="text-muted-foreground">{s.note}</p>}
-              {(s.accounts_data as SnapAcct[]).map((a) => (
+              {(s.accountsData as SnapAcct[]).map((a) => (
                 <div key={a.name} className="flex justify-between text-muted-foreground">
                   <span>{a.name}</span><span className="font-mono">{formatKES(Number(a.balance))}</span>
                 </div>

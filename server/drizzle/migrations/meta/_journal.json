@@ -43,6 +43,20 @@
       "when": 1796485067653,
       "tag": "0005_lean_umar",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796910737720,
+      "tag": "0006_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796911216121,
+      "tag": "0007_categories_and_snapshots",
+      "breakpoints": true
     }
   ]
 }

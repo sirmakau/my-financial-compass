@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Wallet, ArrowLeftRight, LogOut, BarChart3, Utensils, Inbox, BookOpen } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { BackendStatusPill } from "@/components/BackendStatusPill";
@@ -27,8 +27,8 @@ export const AppLayout = () => {
     enabled: !!user,
     refetchInterval: 30000,
     queryFn: async () => {
-      const { count } = await supabase.from("sms_inbox").select("id", { count: "exact", head: true }).eq("status", "pending");
-      return count ?? 0;
+      const data = await api<{ items: unknown[] }>("/sms-inbox");
+      return data.items.length;
     },
   });
 

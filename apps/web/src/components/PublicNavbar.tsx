@@ -7,6 +7,7 @@ const links = [
   { to: "/", label: "Home", end: true },
   { to: "/apps", label: "Apps" },
   { to: "/Documentation", label: "Documentation" },
+  { to: "/terms", label: "Terms" },
 ];
 
 export const PublicNavbar = () => {

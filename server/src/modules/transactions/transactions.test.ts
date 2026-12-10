@@ -42,7 +42,7 @@ test("transaction query rejects unknown directions and invalid account ids", () 
   assert.equal(listTransactionsQuerySchema.safeParse({ direction: "sideways" }).success, false);
   assert.equal(listTransactionsQuerySchema.safeParse({ accountId: "not-a-uuid" }).success, false);
   assert.equal(listTransactionsQuerySchema.safeParse({ limit: "0" }).success, false);
-  assert.equal(listTransactionsQuerySchema.safeParse({ limit: "101" }).success, false);
+  assert.equal(listTransactionsQuerySchema.safeParse({ limit: "1001" }).success, false);
 });
 
 const ACCESS_SECRET = "test-access-secret-0123456789abcdef";
@@ -57,6 +57,7 @@ const row: Transaction = {
   id: randomUUID(),
   accountId,
   accountName: "M-Pesa",
+  categoryId: null,
   description: "Groceries",
   counterparty: "Naivas",
   mpesaRef: "SDA123",
@@ -79,6 +80,12 @@ const store: TransactionStore = {
   async createTransaction(_userId, input) {
     return { ...row, ...input, id: randomUUID() };
   },
+  async updateTransaction(_userId, transactionId, input) {
+    return { ...row, ...input, id: transactionId };
+  },
+  async deleteTransaction() {
+    return true;
+  },
 };
 
 const authService = new AuthService({} as AuthStore, {
@@ -86,6 +93,10 @@ const authService = new AuthService({} as AuthStore, {
   refreshSecret: "test-refresh-secret-0123456789ab",
   accessTtlSeconds: 900,
   refreshTtlDays: 30,
+  requireEmailVerification: false,
+  codeTtlMinutes: 15,
+  codeMaxAttempts: 5,
+  codeResendSeconds: 60,
 });
 
 const app = express();

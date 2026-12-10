@@ -35,10 +35,38 @@ class MemoryAuthStore implements AuthStore {
       id: randomUUID(),
       email: input.email,
       passwordHash: input.passwordHash,
+      emailVerifiedAt: null,
+      verificationCodeHash: null,
+      verificationExpiresAt: null,
+      verificationSentAt: null,
+      verificationAttempts: 0,
       createdAt: new Date(),
     };
     this.users.push(user);
     return user;
+  }
+
+  async setVerificationCode(userId: string, input: { codeHash: string; expiresAt: Date; sentAt: Date }) {
+    const user = this.users.find((candidate) => candidate.id === userId);
+    if (!user) return;
+    user.verificationCodeHash = input.codeHash;
+    user.verificationExpiresAt = input.expiresAt;
+    user.verificationSentAt = input.sentAt;
+    user.verificationAttempts = 0;
+  }
+
+  async markVerificationFailed(userId: string, attempts: number) {
+    const user = this.users.find((candidate) => candidate.id === userId);
+    if (user) user.verificationAttempts = attempts;
+  }
+
+  async markEmailVerified(userId: string, at: Date) {
+    const user = this.users.find((candidate) => candidate.id === userId);
+    if (!user) return;
+    user.emailVerifiedAt = at;
+    user.verificationCodeHash = null;
+    user.verificationExpiresAt = null;
+    user.verificationAttempts = 0;
   }
 
   async createSession(input: CreateSessionInput) {
@@ -106,6 +134,10 @@ const service = new AuthService(store, {
   refreshSecret: "test-refresh-secret-0123456789ab",
   accessTtlSeconds: 900,
   refreshTtlDays: 30,
+  requireEmailVerification: false,
+  codeTtlMinutes: 15,
+  codeMaxAttempts: 5,
+  codeResendSeconds: 60,
 });
 
 const app = express();

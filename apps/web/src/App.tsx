@@ -23,6 +23,7 @@ const Transactions = lazy(() => import("./pages/Transactions"));
 const ImportSMS = lazy(() => import("./pages/ImportSMS"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Food = lazy(() => import("./pages/Food"));
+const Terms = lazy(() => import("./pages/Terms"));
 
 const PageLoading = () => (
   <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
@@ -62,6 +63,7 @@ const App = () => (
             <Suspense fallback={<PageLoading />}>
               <Routes>
               <Route path="/auth" element={<Auth />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="/" element={<Landing />} />
               <Route path="/apps" element={<Apps />} />
               <Route path="/Documentation" element={<Suspense fallback={<PageLoading />}><Documentation /></Suspense>} />

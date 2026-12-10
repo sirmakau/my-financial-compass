@@ -72,7 +72,7 @@ You do not need to write an Android application or install a programming environ
 # 3. Obtaining the Ledger Webhook URL
 A webhook is an HTTP endpoint that receives information from another application or service.
 
-In this integration, MacroDroid sends an HTTP POST request to Ledger's Supabase Edge Function whenever an M-Pesa SMS arrives.
+In this integration, MacroDroid sends an HTTP POST request to the Ledger API whenever an M-Pesa SMS arrives.
 
 ### Step 3.1 — Open Ledger
 
@@ -83,7 +83,7 @@ In this integration, MacroDroid sends an HTTP POST request to Ledger's Supabase 
 The configured endpoint for this integration is:
 
 ```
-https://bnkaqqzumxuozievggtt.supabase.co/functions/v1/sms-webhook
+https://my-financial-compass.onrender.com/api/v1/sms-inbox/webhook
 ```
 This is the destination URL that MacroDroid will call.
 
@@ -296,7 +296,7 @@ Open the HTTP Request configuration.
 ### Step 7.1 — Request settings
 Configure:
 
-SettingValueMethodPOSTURL[https://bnkaqqzumxuozievggtt.supabase.co/functions/v1/sms-webhook](https://bnkaqqzumxuozievggtt.supabase.co/functions/v1/sms-webhook)Content typeapplication/json
+SettingValueMethodPOSTURL[https://my-financial-compass.onrender.com/api/v1/sms-inbox/webhook](https://my-financial-compass.onrender.com/api/v1/sms-inbox/webhook)Content typeapplication/json
 ### Step 7.2 — Add the authentication header
 Under Header Parameters, add:
 

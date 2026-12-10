@@ -39,7 +39,12 @@ public final class MpesaSmsSync {
         EXECUTOR.execute(() -> sync(app));
     }
 
-    public static void sync(Context context) {
+    /**
+     * Returns the ledger key, fetching or creating it with the signed-in session
+     * when it is not stored yet, so background capture works without opening the
+     * Messages tab first. Returns null when no key can be obtained.
+     */
+    public static String ensureLedgerKey(Context context) {
         Context app = context.getApplicationContext();
         TokenStore store;
         String key;
@@ -48,34 +53,39 @@ public final class MpesaSmsSync {
             key = store.smsKey();
         } catch (Exception e) {
             Log.e(TAG, "Failed to open token store", e);
-            return;
+            return null;
         }
-        // If no key is stored locally, try to fetch/create one from the server
-        // using the signed-in session, so SMS sync works without opening the
-        // Messages tab first.
-        if (key == null || key.isEmpty()) {
-            String access = store.accessToken();
-            if (access != null && !access.isEmpty()) {
-                try {
-                    ApiClient.Result r = ApiClient.get("/api/v1/sms-inbox/key", access);
-                    if (r.isSuccessful() && r.json != null) {
-                        key = r.json.optString("token", null);
-                    }
-                    if (key == null || key.isEmpty()) {
-                        ApiClient.Result c = ApiClient.post("/api/v1/sms-inbox/key", new JSONObject(), access);
-                        if (c.isSuccessful() && c.json != null) {
-                            key = c.json.optString("token", null);
-                        }
-                    }
-                    if (key != null && !key.isEmpty()) {
-                        store.saveSmsKey(key);
-                        Log.e(TAG, "Fetched/created ledger key from server.");
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Failed to fetch ledger key from server", e);
+        if (key != null && !key.isEmpty()) {
+            return key;
+        }
+        String access = store.accessToken();
+        if (access == null || access.isEmpty()) {
+            return null;
+        }
+        try {
+            ApiClient.Result r = ApiClient.get("/api/v1/sms-inbox/key", access);
+            if (r.isSuccessful() && r.json != null) {
+                key = r.json.optString("token", null);
+            }
+            if (key == null || key.isEmpty()) {
+                ApiClient.Result c = ApiClient.post("/api/v1/sms-inbox/key", new JSONObject(), access);
+                if (c.isSuccessful() && c.json != null) {
+                    key = c.json.optString("token", null);
                 }
             }
+            if (key != null && !key.isEmpty()) {
+                store.saveSmsKey(key);
+                Log.e(TAG, "Fetched/created ledger key from server.");
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to fetch ledger key from server", e);
         }
+        return key;
+    }
+
+    public static void sync(Context context) {
+        Context app = context.getApplicationContext();
+        String key = ensureLedgerKey(app);
         if (key == null || key.isEmpty()) {
             Log.e(TAG, "No ledger key available; skipping sync.");
             return;

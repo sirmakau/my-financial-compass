@@ -1,4 +1,4 @@
-import { index, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /**
  * Core tables for the Express backend. Auth lives in users/sessions/devices;
@@ -11,6 +11,12 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
     passwordHash: text("password_hash").notNull(),
+    // Null until the address is confirmed with the emailed one-time code.
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    verificationCodeHash: text("verification_code_hash"),
+    verificationExpiresAt: timestamp("verification_expires_at", { withTimezone: true }),
+    verificationSentAt: timestamp("verification_sent_at", { withTimezone: true }),
+    verificationAttempts: integer("verification_attempts").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -77,6 +83,38 @@ export const accounts = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("accounts_user_id_idx").on(table.userId)],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // income | expense | transfer
+    kind: text("kind").notNull().default("expense"),
+    color: text("color"),
+    icon: text("icon"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("categories_user_id_idx").on(table.userId)],
+);
+
+export const accountSnapshots = pgTable(
+  "account_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    snapshotAt: timestamp("snapshot_at", { withTimezone: true }).notNull().defaultNow(),
+    note: text("note"),
+    totalNetWorth: numeric("total_net_worth", { precision: 14, scale: 2 }).notNull().default("0"),
+    accountsData: jsonb("accounts_data").notNull().default([]),
+  },
+  (table) => [index("account_snapshots_user_id_idx").on(table.userId)],
 );
 
 export const smsInbox = pgTable(

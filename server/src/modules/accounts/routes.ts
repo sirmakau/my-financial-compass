@@ -1,4 +1,7 @@
 import { Router } from "express";
+import { desc, eq } from "drizzle-orm";
+import { db } from "../../db/client.js";
+import { accountSnapshots, accounts as accountsTable } from "../../db/schema.js";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { HttpError } from "../../middleware/errorHandler.js";
 import { requireAuth, type AuthContext } from "../../middleware/requireAuth.js";
@@ -61,6 +64,52 @@ export function createAccountsRouter(
         throw new HttpError(404, "Account not found");
       }
       res.status(204).send();
+    }),
+  );
+
+  router.get(
+    "/snapshots",
+    requireAuth(authService),
+    asyncHandler(async (_req, res) => {
+      const auth = res.locals.auth as AuthContext;
+      if (!db) throw new HttpError(503, "Snapshots are not configured on this server");
+      const rows = await db
+        .select()
+        .from(accountSnapshots)
+        .where(eq(accountSnapshots.userId, auth.userId))
+        .orderBy(desc(accountSnapshots.snapshotAt))
+        .limit(10);
+      res.status(200).json({ snapshots: rows });
+    }),
+  );
+
+  router.post(
+    "/reset",
+    requireAuth(authService),
+    asyncHandler(async (req, res) => {
+      const auth = res.locals.auth as AuthContext;
+      if (!db) throw new HttpError(503, "Snapshots are not configured on this server");
+      const note = typeof req.body?.note === "string" ? req.body.note.slice(0, 500) : null;
+
+      const rows = await store.listAccounts(auth.userId);
+      const netWorth = rows.reduce((total, account) => {
+        const balance = Number(account.balance) || 0;
+        return total + (account.type === "debt" ? -Math.abs(balance) : balance);
+      }, 0);
+
+      await db.insert(accountSnapshots).values({
+        userId: auth.userId,
+        note,
+        totalNetWorth: String(netWorth),
+        accountsData: rows.map((a) => ({ name: a.name, type: a.type, balance: a.balance })),
+      });
+
+      await db
+        .update(accountsTable)
+        .set({ balance: "0", updatedAt: new Date() })
+        .where(eq(accountsTable.userId, auth.userId));
+
+      res.status(200).json({ reset: rows.length, totalNetWorth: netWorth });
     }),
   );
 

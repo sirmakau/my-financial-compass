@@ -9,10 +9,14 @@ import {
   logoutSchema,
   refreshSchema,
   registerSchema,
+  resendVerificationSchema,
+  verifyEmailSchema,
   type LoginInput,
   type LogoutInput,
   type RefreshInput,
   type RegisterInput,
+  type ResendVerificationInput,
+  type VerifyEmailInput,
 } from "./schemas.js";
 import type { AuthService, RequestContext } from "./service.js";
 
@@ -59,7 +63,34 @@ export function createAuthRouter(service: AuthService | null, options: AuthRoute
     asyncHandler(async (req, res) => {
       const input = req.body as RegisterInput;
       const result = await service.register(input.email, input.password, requestContext(req, input.device));
-      res.status(201).json(result);
+      // 202 means the account exists but still needs the emailed code.
+      res.status("verificationRequired" in result ? 202 : 201).json(result);
+    }),
+  );
+
+  router.post(
+    "/verify-email",
+    rateLimit({ windowMs: 60_000, max: 10 }),
+    validateBody(verifyEmailSchema),
+    asyncHandler(async (req, res) => {
+      const input = req.body as VerifyEmailInput;
+      const result = await service.verifyEmail(
+        input.email,
+        input.code,
+        requestContext(req, input.device),
+      );
+      res.status(200).json(result);
+    }),
+  );
+
+  router.post(
+    "/resend-verification",
+    rateLimit({ windowMs: 60_000, max: 3 }),
+    validateBody(resendVerificationSchema),
+    asyncHandler(async (req, res) => {
+      const input = req.body as ResendVerificationInput;
+      await service.resendVerification(input.email);
+      res.status(202).json({ sent: true });
     }),
   );
 

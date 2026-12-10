@@ -11,7 +11,7 @@
     "test": "npm run build && node --test dist/modules/auth/auth.test.js dist/modules/accounts/accounts.test.js dist/modules/dashboard/dashboard.test.js dist/modules/transactions/transactions.test.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "node scripts/migrate.mjs"
   },
   "engines": {
     "node": ">=20.11"

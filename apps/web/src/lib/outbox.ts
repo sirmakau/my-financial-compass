@@ -1,21 +1,23 @@
-// Simple localStorage outbox for queued backend writes when offline / degraded.
-import { supabase } from "@/integrations/supabase/client";
+// Offline write queue. Every queued payload is already in the API's shape, so
+// replaying is a straight call against the Express/Neon backend.
+import { api } from "@/lib/api";
 
 export type OutboxKind = "insert" | "update" | "delete";
-export type OutboxTable = "transactions" | "categories" | "accounts";
+export type OutboxTable = "transactions" | "accounts" | "categories";
 
 export interface OutboxEntry {
   id: string; // local uuid
   userId: string;
   kind: OutboxKind;
   table: OutboxTable;
-  payload: any; // insert: row(s); update: { match, patch }; delete: { id }
+  payload: any; // insert: body or body[]; update: { match, patch }; delete: { id }
   createdAt: number;
   attempts: number;
   lastError?: string;
 }
 
-const KEY = (userId: string) => `finance-outbox-v1:${userId}`;
+// v2 — payload shape changed from Postgres rows to API bodies.
+const KEY = (userId: string) => `finance-outbox-v2:${userId}`;
 
 export const outbox = {
   read(userId: string): OutboxEntry[] {
@@ -71,25 +73,37 @@ export const outbox = {
 const MAX_ATTEMPTS = 8;
 
 async function runEntry(e: OutboxEntry): Promise<void> {
-  if (e.kind === "insert") {
-    const rows = Array.isArray(e.payload) ? e.payload : [e.payload];
-    const { error } = await supabase.from(e.table as any).insert(rows);
-    if (error) throw error;
-    return;
-  }
-  if (e.kind === "update") {
-    const { match, patch } = e.payload as { match: Record<string, any>; patch: Record<string, any> };
-    let q = supabase.from(e.table as any).update(patch);
-    for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-    const { error } = await q;
-    if (error) throw error;
-    return;
-  }
-  if (e.kind === "delete") {
+  if (e.table === "transactions") {
+    if (e.kind === "insert") {
+      if (Array.isArray(e.payload)) {
+        await api("/transactions/batch", { method: "POST", body: { transactions: e.payload } });
+      } else {
+        await api("/transactions", { method: "POST", body: e.payload });
+      }
+      return;
+    }
+    if (e.kind === "update") {
+      const { match, patch } = e.payload as { match: { id: string }; patch: Record<string, unknown> };
+      await api(`/transactions/${match.id}`, { method: "PATCH", body: patch });
+      return;
+    }
     const { id } = e.payload as { id: string };
-    const { error } = await supabase.from(e.table as any).delete().eq("id", id);
-    if (error) throw error;
+    await api(`/transactions/${id}`, { method: "DELETE" });
     return;
+  }
+
+  if (e.table === "accounts") {
+    if (e.kind === "insert") {
+      await api("/accounts", { method: "POST", body: e.payload });
+      return;
+    }
+    const { id } = e.payload as { id: string };
+    await api(`/accounts/${id}`, { method: "DELETE" });
+    return;
+  }
+
+  if (e.kind === "insert") {
+    await api("/categories", { method: "POST", body: e.payload });
   }
 }
 
@@ -105,12 +119,7 @@ export async function flushOutbox(userId: string): Promise<{ ok: number; failed:
     } catch (err) {
       const msg = (err as Error).message ?? String(err);
       const attempts = e.attempts + 1;
-      if (attempts >= MAX_ATTEMPTS) {
-        // Give up but keep in queue flagged; user can inspect/clear.
-        outbox.update(userId, e.id, { attempts, lastError: msg });
-      } else {
-        outbox.update(userId, e.id, { attempts, lastError: msg });
-      }
+      outbox.update(userId, e.id, { attempts, lastError: msg });
       failed++;
       // stop early on likely-network errors to avoid hammering
       if (/network|fetch|timeout|Failed to fetch/i.test(msg)) break;

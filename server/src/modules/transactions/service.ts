@@ -5,6 +5,7 @@ export interface Transaction {
   id: string;
   accountId: string | null;
   accountName: string | null;
+  categoryId: string | null;
   description: string | null;
   counterparty: string | null;
   mpesaRef: string | null;
@@ -31,6 +32,12 @@ export interface TransactionStore {
   ): Promise<Transaction[]>;
   countTransactions(userId: string, filters: TransactionFilters): Promise<number>;
   createTransaction(userId: string, input: import("./schemas.js").CreateTransactionInput): Promise<Transaction>;
+  updateTransaction(
+    userId: string,
+    transactionId: string,
+    input: import("./schemas.js").UpdateTransactionInput,
+  ): Promise<Transaction | null>;
+  deleteTransaction(userId: string, transactionId: string): Promise<boolean>;
 }
 
 /**

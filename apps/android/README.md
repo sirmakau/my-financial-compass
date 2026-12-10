@@ -1,6 +1,6 @@
 # Android client (Java + XML)
 
-Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API; local storage, sync, and notification monitoring do not exist yet.
+Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API, and M-Pesa SMS and notification capture forward to the inbox webhook; local storage, sync queues and charts do not exist yet.
 
 The visual reference is the **mobile** layout of the web app (`apps/web/src/components/AppLayout.tsx` and the pages). `docs/ANDROID_DESIGN_AUDIT.md` records the extracted tokens, the web-to-Android screen map and the remaining gaps.
 
@@ -30,6 +30,11 @@ app/src/main/
   java/com/financialcompass/AccountsFragment.java   live accounts list + new account
   java/com/financialcompass/data/                   OkHttp client, auth + finance repositories,
                                                     encrypted token store
+  java/com/financialcompass/MpesaSmsReceiver.java   SMS_RECEIVED broadcast capture
+  java/com/financialcompass/MpesaSmsService.java    foreground SMS inbox watcher
+  java/com/financialcompass/MpesaSmsSync.java       SMS inbox scan + ledger key
+  java/com/financialcompass/MpesaNotificationListener.java
+                                                    M-Pesa app / SIM toolkit notifications
   java/com/financialcompass/model/                  API response models
   res/layout/activity_main.xml  shell: top bar, content, bottom navigation
   res/layout/fragment_dashboard.xml
@@ -77,7 +82,8 @@ security          Keystore-backed credential storage
 - Java only; no Kotlin, Jetpack Compose, React Native, Capacitor, Ionic, or WebView app shell.
 - XML layouts with AndroidX and Material Components.
 - All financial authority stays on the Express backend.
-- Notification monitoring requires explicit user consent and only reads the selected M-Pesa packages.
+- Notification monitoring requires explicit user consent (the system notification-access grant)
+  and only reads the selected M-Pesa packages.
 
 ## Status
 
@@ -95,8 +101,13 @@ list with a new-account dialog (`GET`/`POST /api/v1/accounts`).
 
 Not implemented: account deletion, interest accrual, category verification and balance reset
 (the corresponding API modules do not exist yet); transactions, M-Pesa inbox/import, reports and
-food screens; local storage, sync, WorkManager, SMS/notification monitoring and charts. Those
-destinations still render an explicit "not connected" state instead of invented figures.
-Notification monitoring cannot be claimed to work until it is verified against a real M-Pesa app
-on a physical device. No screen has been visually verified in an emulator: this machine has the
-SDK and JDK but no emulator binary or system image.
+food screens; local storage, WorkManager and charts. Those destinations still render an explicit
+"not connected" state instead of invented figures.
+
+SMS and notification capture both forward to `/api/v1/sms-inbox/webhook` with the ledger key.
+`MpesaNotificationListener` is unconnected until the user grants notification access in system
+settings, and it reads only `com.safaricom.mpesa.app`, `com.android.stk` and `com.android.stk2`.
+Neither capture path has been verified against a real M-Pesa app on a physical device, and a
+transaction seen through both SMS and a notification can still be stored twice because the
+server only deduplicates identical message text. No screen has been visually verified in an
+emulator: this machine has the SDK and JDK but no emulator binary or system image.

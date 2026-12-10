@@ -13,6 +13,11 @@ const toUser = (row: typeof users.$inferSelect): UserRecord => ({
   id: row.id,
   email: row.email,
   passwordHash: row.passwordHash,
+  emailVerifiedAt: row.emailVerifiedAt,
+  verificationCodeHash: row.verificationCodeHash,
+  verificationExpiresAt: row.verificationExpiresAt,
+  verificationSentAt: row.verificationSentAt,
+  verificationAttempts: row.verificationAttempts,
   createdAt: row.createdAt,
 });
 
@@ -45,6 +50,36 @@ export function createDrizzleAuthStore(db: NeonHttpDatabase): AuthStore {
     async createUser({ email, passwordHash }) {
       const [row] = await db.insert(users).values({ email, passwordHash }).returning();
       return toUser(row);
+    },
+
+    async setVerificationCode(userId, { codeHash, expiresAt, sentAt }) {
+      await db
+        .update(users)
+        .set({
+          verificationCodeHash: codeHash,
+          verificationExpiresAt: expiresAt,
+          verificationSentAt: sentAt,
+          verificationAttempts: 0,
+          updatedAt: sentAt,
+        })
+        .where(eq(users.id, userId));
+    },
+
+    async markVerificationFailed(userId, attempts) {
+      await db.update(users).set({ verificationAttempts: attempts }).where(eq(users.id, userId));
+    },
+
+    async markEmailVerified(userId, at) {
+      await db
+        .update(users)
+        .set({
+          emailVerifiedAt: at,
+          verificationCodeHash: null,
+          verificationExpiresAt: null,
+          verificationAttempts: 0,
+          updatedAt: at,
+        })
+        .where(eq(users.id, userId));
     },
 
     async createSession(input: CreateSessionInput) {

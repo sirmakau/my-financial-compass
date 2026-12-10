@@ -2,6 +2,11 @@ export interface UserRecord {
   id: string;
   email: string;
   passwordHash: string;
+  emailVerifiedAt: Date | null;
+  verificationCodeHash: string | null;
+  verificationExpiresAt: Date | null;
+  verificationSentAt: Date | null;
+  verificationAttempts: number;
   createdAt: Date;
 }
 
@@ -40,6 +45,12 @@ export interface AuthStore {
   findUserByEmail(email: string): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
   createUser(input: { email: string; passwordHash: string }): Promise<UserRecord>;
+  setVerificationCode(
+    userId: string,
+    input: { codeHash: string; expiresAt: Date; sentAt: Date },
+  ): Promise<void>;
+  markVerificationFailed(userId: string, attempts: number): Promise<void>;
+  markEmailVerified(userId: string, at: Date): Promise<void>;
   createSession(input: CreateSessionInput): Promise<SessionRecord>;
   findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
   touchSession(sessionId: string, at: Date): Promise<void>;

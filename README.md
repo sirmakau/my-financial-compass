@@ -38,7 +38,7 @@ After signing in, the main application is available at `/app`:
 
 ## Architecture
 
-The repository is split into two workspace packages: `apps/web` (the Vite React SPA) and `server` (an Express + Drizzle API). Today the SPA still reads and writes through Supabase directly, and two Deno edge functions handle M-Pesa ingestion. The server is the target backend: it owns `/api/v1`, `/health`, and serves the built SPA from `apps/web/dist` when one exists, so the web app can move onto it incrementally.
+The repository is split into two workspace packages: `apps/web` (the Vite React SPA) and `server` (an Express + Drizzle API on Neon). Both the web app and the Android client use the same API: the browser holds the JWT pair issued by `/api/v1/auth`, and the server owns `/api/v1`, `/health`, and serves the built SPA from `apps/web/dist` when one exists. The `supabase/` folder is legacy and no longer used by either client.
 
 ```text
 ┌────────────────────────────── Browser (React SPA) ──────────────────────────────┐
@@ -46,18 +46,22 @@ The repository is split into two workspace packages: `apps/web` (the Vite React 
 │  Hooks (useFinance, useFood, useAuth, useBackendStatus, useOutboxFlusher)       │
 │  Shared logic (finance.ts, fuliza.ts, outbox.ts, queryPersister.ts)             │
 └───────────────┬──────────────────────────────────────────────┬──────────────────┘
-                │ supabase-js (auth + REST/RPC)                │ localStorage
+                │ fetch + JWT (lib/api.ts)                     │ localStorage
                 ▼                                              ▼
-┌──────────────────────────── Supabase ─────────────────┐  ┌─────────────────────┐
-│  Postgres + RLS                                        │  │  React Query cache  │
-│  Triggers: apply_txn_balance, trg_auto_fuliza_balance  │  │  (7-day persistence)│
-│  RPCs: accrue_interest_for_account,                    │  │  Outbox queue       │
-│        ensure_user_categories, reset_user_accounts     │  │  (queued writes)    │
-│                                                        │  └─────────────────────┘
-│  Edge Functions                                        │
-│   • parse-mpesa   ← AI parsing, no inserts             │
-│   • sms-webhook   ← MacroDroid → sms_inbox             │
-└────────────────────────────────────────────────────────┘
+┌──────────────────── Express API ─────────────────────┐  ┌─────────────────────┐
+│  /api/v1/auth         JWT pair, OTP email verification │  │  React Query cache  │
+│  /accounts            list, create, delete, snapshots  │  │  (7-day persistence)│
+│  /transactions        list, create, batch, edit, delete│  │  Outbox queue       │
+│  /categories          list + default seed              │  │  (queued writes)    │
+│  /mpesa/parse         message parsing (no inserts)     │  └─────────────────────┘
+│  /sms-inbox           webhook inbox + ledger key       │
+│  /food, /reports, /dashboard                           │
+└───────────────┬────────────────────────────────────────┘
+                ▼
+┌──────────────── Neon Postgres ────────────────┐
+│  users (verified), accounts, categories,      │
+│  transactions, account_snapshots, sms_inbox   │
+└───────────────────────────────────────────────┘
 ```
 
 ### Frontend layers
@@ -67,16 +71,14 @@ The repository is split into two workspace packages: `apps/web` (the Vite React 
 - **Data access** (`apps/web/src/hooks/useFinance.ts`, `useFood.ts`): React Query hooks for accounts, categories, transactions, and food data, with mutations for create/update/delete/batch import.
 - **Domain logic** (`apps/web/src/lib/finance.ts`, `fuliza.ts`): pure, testable helpers for totals, net worth, M-Pesa availability, Fuliza facts extraction, and reconciliation.
 - **Offline layer**: `queryPersister.ts` persists the React Query cache; `outbox.ts` queues failed writes per user; `useBackendStatus` pings the backend and drives `BackendStatusPill` in the sidebar.
-- **Backend integration** (`apps/web/src/integrations/supabase/`): typed client, generated database types, and preview-safe auth storage.
+- **Backend integration** (`apps/web/src/lib/api.ts`): fetch client with refresh-on-401, token storage, `ApiError` codes, and a `VITE_API_URL` base so the SPA can point at any API deployment.
 
 ### M-Pesa ingestion
 
 Two independent paths feed the same reviewed import screen:
 
-1. **Paste or share text.** `ImportSMS` sends raw messages to the `parse-mpesa` edge function. That function calls the Lovable AI gateway (`google/gemini-2.5-flash`) with a strict accounting prompt, asks for tool-call output, then runs a server-side validation pass (sign conventions, valid refs and dates, duplicate refs, Fuliza pairing warnings). It returns suggested rows and never writes to the database. The client confirms rows before inserting.
-2. **Android webhook.** MacroDroid posts SMS to `sms-webhook` with an `x-ledger-key` (or `token` in the body). The function validates input, resolves the key against `sms_webhook_keys`, filters non-financial texts, and inserts messages into `sms_inbox` (idempotent via a unique index on user plus message hash). The app polls the inbox and adds selected messages to the parser.
-
-`parse-mpesa` also builds a "USER HISTORY" block from the caller's recent confirmed transactions so the model reuses the user's usual counterparty → category/account/subtype mappings.
+1. **Paste or share text.** `ImportSMS` posts raw messages to `POST /api/v1/mpesa/parse`. The deterministic server parser extracts refs, amounts, counterparties, dates and suggested categories, returns warnings/errors, and never writes to the database. The client confirms rows before inserting them through `/transactions/batch`.
+2. **Android webhook.** MacroDroid (or the Ledger APK) posts SMS to `POST /api/v1/sms-inbox/webhook` with an `x-ledger-key` header and `{ message, sender }` body. The server resolves the key against `sms_webhook_keys` and inserts pending rows into `sms_inbox`; the app polls the inbox and adds selected messages to the parser.
 
 ### Offline-first behaviour
 
@@ -177,23 +179,25 @@ npm install
 
 ### Configure environment variables
 
-Copy the example file and provide the public Supabase configuration. The server variables are optional while the web app still talks to Supabase directly:
+Copy the example file and fill in the Neon connection string and JWT secrets:
 
 ```bash
 cp .env.example .env
 ```
 
-The required variables are:
+The API needs:
 
 ```dotenv
-VITE_SUPABASE_PROJECT_ID=your-project-id
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+DATABASE_URL=postgres://...neon.tech/neondb?sslmode=require
+JWT_ACCESS_SECRET=...
+JWT_REFRESH_SECRET=...
+RESEND_API_KEY=...
+RESEND_FROM_EMAIL=no-reply@your-domain.com
 ```
 
-`VITE_SUPABASE_PROJECT_ID` is also used to build the default webhook endpoint URL shown on the Messages page.
+When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are set, signup requires the emailed 6-digit code and unverified accounts cannot sign in. Leave them empty for local work and new accounts are confirmed immediately. The web app reads the API base from `VITE_API_URL` (default `http://localhost:3001/api/v1`); only `VITE_`-prefixed variables are exposed to the browser.
 
-Server variables (see `.env.example`) include `PORT`, `CORS_ORIGIN`, `APP_BASE_URL`, and `DATABASE_URL`. The server loads the root `.env` on startup, and `/health` reports `not_configured` until `DATABASE_URL` is set. Only `VITE_`-prefixed variables are exposed to the browser.
+The server loads the root `.env` on startup, and the webhook URL shown on the Messages page is `${VITE_API_URL}/sms-inbox/webhook`.
 
 Never commit `.env`, service-role keys, database passwords, or other credentials. The repository intentionally tracks only `.env.example`.
 
@@ -209,26 +213,17 @@ The web app runs on port `8080`; the API runs on port `3001` (change with `PORT`
 
 ### Configure Vercel
 
-For a Vercel deployment, add the same three `VITE_SUPABASE_*` variables in the
-project's Settings > Environment Variables for the Preview and Production
-environments, then redeploy. Vite embeds `VITE_*` values into the browser
-bundle at build time, so changing them requires a new deployment.
+For a Vercel deployment (root directory `apps/web`), set `VITE_API_URL` to the deployed API's `/api/v1` URL under Settings > Environment Variables for Preview and Production, then redeploy. Vite embeds `VITE_*` values into the browser bundle at build time, so changing them requires a new deployment. `apps/web/vercel.json` rewrites SPA routes such as `/Documentation` to `index.html`.
 
-The public landing, Apps, and Documentation pages still render if these values
-are missing. Sign-in and authenticated financial features require a valid
-Supabase URL and publishable key.
+Sign-in and every authenticated feature require a reachable API and `DATABASE_URL` on the server; there is no browser-side database access any more.
 
-### Configure edge functions
+### Apply database migrations
 
-Deploy the functions in `supabase/functions` to the Supabase project. `parse-mpesa` requires:
-
-```dotenv
-LOVABLE_API_KEY=...
-SUPABASE_URL=...
-SUPABASE_ANON_KEY=...
+```bash
+npm run db:migrate -w @mfc/server
 ```
 
-`sms-webhook` requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (used to resolve webhook tokens and insert inbox rows). These are Supabase function secrets, not `VITE_*` browser variables.
+`server/scripts/migrate.mjs` applies the SQL files in `server/drizzle/migrations` in order through `@neondatabase/serverless`, records them in `public._app_migrations`, and baselines the pre-existing Drizzle migrations when it finds an existing `users` table. Use `-- --dry-run` to see the plan without touching the database.
 
 ## Available commands
 
@@ -243,8 +238,8 @@ npm start            # Run the compiled server (serves the built SPA)
 npm run lint         # Run ESLint for the web app
 npm test             # Run the web test suite once
 npm run typecheck    # Type-check the server and web app
-npm run db:generate  # Generate Drizzle migrations in server/drizzle
-npm run db:migrate   # Apply Drizzle migrations
+npm run db:generate  # Generate Drizzle migrations in server/drizzle (drizzle-kit)
+npm run db:migrate   # Apply SQL migrations to Neon via server/scripts/migrate.mjs
 ```
 
 ## Project structure
@@ -257,8 +252,7 @@ apps/
       components/     Shared UI, layouts, navigation, status pill, route protection
       content/        Public documentation content
       hooks/          Authentication, theme, data, backend status, outbox hooks
-      integrations/   Supabase client, generated types, preview auth storage
-      lib/            Finance/Fuliza calculations, outbox, cache persister, utilities
+      lib/            API client, finance/Fuliza calculations, outbox, cache persister, utilities
       pages/          Public and authenticated route pages
       test/           Test setup and M-Pesa SMS fixtures
     public/           Static assets, including the Ledger APK
@@ -274,7 +268,7 @@ server/               Express API
   drizzle/            Drizzle schema and migrations
   drizzle.config.ts   Drizzle Kit configuration
 docs/                 Audit, architecture, migration plan, and implementation progress
-supabase/             Legacy database migrations and Deno edge functions
+supabase/             Legacy Supabase migrations and edge functions (unused)
 ```
 
 The root `package.json` defines npm workspaces for `apps/web` and `server`. The central accounting helpers are in [`apps/web/src/lib/finance.ts`](./apps/web/src/lib/finance.ts), with Fuliza parsing in [`apps/web/src/lib/fuliza.ts`](./apps/web/src/lib/fuliza.ts). Regression tests live in `apps/web/src/lib/finance.test.ts` and `apps/web/src/lib/fuliza.test.ts`.
@@ -310,14 +304,13 @@ npm test -- src/lib/fuliza.test.ts
 
 ## Database and migrations
 
-The repository contains two migration tracks:
+- [`server/drizzle/migrations`](./server/drizzle/migrations) - the authoritative schema for Neon: accounts, transactions, categories, account snapshots, SMS inbox and webhook keys, users/sessions/devices, and the email-verification columns.
+- [`server/src/db/schema.ts`](./server/src/db/schema.ts) - the Drizzle schema those migrations are generated from. Apply pending SQL with `npm run db:migrate -w @mfc/server`.
+- [`supabase/migrations`](./supabase/migrations) - legacy Supabase schema, kept for reference and historical data export only.
 
-- [`supabase/migrations`](./supabase/migrations) - the authoritative Postgres schema: core tables, RLS policies, audit triggers, the balance-application trigger, the Fuliza mirror trigger, food tables, and RPCs. Apply these through the normal Supabase workflow for the project.
-- [`server/drizzle/migrations`](./server/drizzle/migrations) - SQL migrations generated by Drizzle Kit for tables added outside the original Supabase schema, along with metadata snapshots. `server/drizzle/schema.ts` is intentionally blank and auto-generated; Drizzle Kit reads it as configured in `server/drizzle.config.ts` and connects via `DATABASE_URL` (falling back to `LOVABLE_DB_MIGRATION_URL`).
+Authorization is enforced by `requireAuth` on every `/api/v1` route, which scopes all rows to the JWT's `userId`; there is no RLS layer any more.
 
-When adding tables, keep them consistent with the RLS pattern: enable RLS, grant the minimum privileges to `authenticated`, and scope policies to `auth.uid()`.
-
-Account balances should be changed through the application or approved database workflows. Do not edit balances or transaction history to change a displayed calculation.
+Account balances are adjusted by the transaction endpoints themselves. Do not edit balances or transaction history to change a displayed calculation.
 
 ## Documentation
 

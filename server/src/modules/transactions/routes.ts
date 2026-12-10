@@ -4,7 +4,13 @@ import { HttpError } from "../../middleware/errorHandler.js";
 import { requireAuth, type AuthContext } from "../../middleware/requireAuth.js";
 import { validateBody } from "../../middleware/validate.js";
 import type { AuthService } from "../auth/service.js";
-import { createTransactionSchema, createTransactionsBatchSchema, listTransactionsQuerySchema } from "./schemas.js";
+import {
+  createTransactionSchema,
+  createTransactionsBatchSchema,
+  listTransactionsQuerySchema,
+  updateTransactionSchema,
+} from "./schemas.js";
+import { z } from "zod";
 import type { TransactionFilters, TransactionStore } from "./service.js";
 
 export function createTransactionsRouter(
@@ -85,6 +91,33 @@ export function createTransactionsRouter(
         created.push(await store.createTransaction(auth.userId, input));
       }
       res.status(201).json({ transactions: created });
+    }),
+  );
+
+  router.patch(
+    "/:id",
+    requireAuth(authService),
+    validateBody(updateTransactionSchema),
+    asyncHandler(async (req, res) => {
+      const parsed = z.string().uuid().safeParse(req.params.id);
+      if (!parsed.success) throw new HttpError(400, "Invalid transaction id");
+      const auth = res.locals.auth as AuthContext;
+      const transaction = await store.updateTransaction(auth.userId, parsed.data, req.body);
+      if (!transaction) throw new HttpError(404, "Transaction not found");
+      res.status(200).json({ transaction });
+    }),
+  );
+
+  router.delete(
+    "/:id",
+    requireAuth(authService),
+    asyncHandler(async (req, res) => {
+      const parsed = z.string().uuid().safeParse(req.params.id);
+      if (!parsed.success) throw new HttpError(400, "Invalid transaction id");
+      const auth = res.locals.auth as AuthContext;
+      const deleted = await store.deleteTransaction(auth.userId, parsed.data);
+      if (!deleted) throw new HttpError(404, "Transaction not found");
+      res.status(204).send();
     }),
   );
 

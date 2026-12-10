@@ -21,6 +21,17 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16).optional(),
   AUTH_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   AUTH_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  // Signup verification. Enforced whenever Resend is configured; left off so
+  // local development and tests do not need an email provider.
+  AUTH_REQUIRE_EMAIL_VERIFICATION: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === "true")),
+  AUTH_CODE_TTL_MINUTES: z.coerce.number().int().positive().default(15),
+  AUTH_CODE_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  AUTH_CODE_RESEND_SECONDS: z.coerce.number().int().positive().default(60),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM_EMAIL: z.string().optional(),
   WEBHOOK_SECRET: z.string().optional(),
 });
 

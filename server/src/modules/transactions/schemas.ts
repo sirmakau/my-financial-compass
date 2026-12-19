@@ -13,9 +13,7 @@ export type ListTransactionsQuery = z.infer<typeof listTransactionsQuerySchema>;
 
 const optionalText = (max: number) =>
   z
-    .string()
-    .trim()
-    .max(max)
+    .union([z.string().trim().max(max), z.null()])
     .optional()
     .transform((value) => (value ? value : null));
 

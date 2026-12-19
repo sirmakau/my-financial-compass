@@ -9,7 +9,7 @@ import { validateBody } from "../../middleware/validate.js";
 import type { AuthService } from "../auth/service.js";
 import { z } from "zod";
 import { createAccountSchema, type CreateAccountInput } from "./schemas.js";
-import type { AccountStore } from "./service.js";
+import { reconcileAccountBalances, type AccountStore } from "./service.js";
 
 export function createAccountsRouter(
   store: AccountStore | null,
@@ -35,7 +35,7 @@ export function createAccountsRouter(
     asyncHandler(async (_req, res) => {
       const auth = res.locals.auth as AuthContext;
       const accounts = await store.listAccounts(auth.userId);
-      res.status(200).json({ accounts });
+      res.status(200).json({ accounts: reconcileAccountBalances(accounts) });
     }),
   );
 

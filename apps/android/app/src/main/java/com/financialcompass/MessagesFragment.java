@@ -25,7 +25,6 @@ import androidx.fragment.app.Fragment;
 import com.financialcompass.data.AuthRepository;
 import com.financialcompass.data.FinanceRepository;
 import com.financialcompass.data.ResultCallback;
-import com.financialcompass.data.TokenStore;
 import com.financialcompass.model.Account;
 import com.financialcompass.model.ParsedMpesa;
 import com.financialcompass.model.SmsInboxItem;
@@ -62,10 +61,10 @@ public class MessagesFragment extends Fragment {
 
     private View rowsCard;
     private LinearLayout rowsContainer;
+    private MaterialButton confirmButton;
+    private boolean saving;
     private final List<ParsedMpesa.Row> parsedRows = new ArrayList<>();
     private final List<Boolean> included = new ArrayList<>();
-
-    private TextView keyView;
 
     private TextView captureStatus;
     private TextView captureDetail;
@@ -98,8 +97,6 @@ public class MessagesFragment extends Fragment {
         rowsCard = view.findViewById(R.id.messages_rows_card);
         rowsContainer = view.findViewById(R.id.messages_rows_container);
 
-        keyView = view.findViewById(R.id.messages_key);
-
         captureStatus = view.findViewById(R.id.messages_capture_status);
         captureDetail = view.findViewById(R.id.messages_capture_detail);
         captureAction = view.findViewById(R.id.messages_capture_action);
@@ -112,8 +109,8 @@ public class MessagesFragment extends Fragment {
         view.findViewById(R.id.messages_add_all).setOnClickListener(v -> addAllInbox());
         view.findViewById(R.id.messages_dismiss_selected).setOnClickListener(v -> dismissSelected());
         view.findViewById(R.id.messages_parse).setOnClickListener(v -> parse());
-        view.findViewById(R.id.messages_confirm).setOnClickListener(v -> confirm());
-        view.findViewById(R.id.messages_gen_key).setOnClickListener(v -> generateKey());
+        confirmButton = view.findViewById(R.id.messages_confirm);
+        confirmButton.setOnClickListener(v -> confirm());
 
         load();
     }
@@ -160,10 +157,14 @@ public class MessagesFragment extends Fragment {
             @Override
             public void onSuccess(List<Account> result) {
                 accounts = result;
+                defaultAccountId = null;
                 for (Account a : accounts) {
                     if (a.type.equals("cash") && defaultAccountId == null) {
                         defaultAccountId = a.id;
                     }
+                }
+                if (defaultAccountId == null && !accounts.isEmpty()) {
+                    defaultAccountId = accounts.get(0).id;
                 }
                 finance.loadSmsInbox(new ResultCallback<List<SmsInboxItem>>() {
                     @Override
@@ -175,23 +176,6 @@ public class MessagesFragment extends Fragment {
                         inboxItems.addAll(items);
                         selectedInbox.clear();
                         renderInbox();
-                        finance.getSmsKey(new ResultCallback<String>() {
-                            @Override
-                            public void onSuccess(String token) {
-                                if (!isAdded() || getView() == null) return;
-                                new TokenStore(requireContext()).saveSmsKey(token);
-                                if (token == null || token.isEmpty()) {
-                                    keyView.setText(getString(R.string.messages_no_key));
-                                } else {
-                                    keyView.setText(token);
-                                }
-                            }
-
-                            @Override
-                            public void onError(String message) {
-                                // ignore
-                            }
-                        });
                     }
 
                     @Override
@@ -312,7 +296,9 @@ public class MessagesFragment extends Fragment {
             @Override
             public void onError(String message) {
                 if (!isAdded() || getView() == null) return;
-                // ignore
+                toast(message == null || message.isEmpty()
+                        ? getString(R.string.messages_parse_failed)
+                        : message);
             }
         });
     }
@@ -336,7 +322,13 @@ public class MessagesFragment extends Fragment {
     }
 
     private void confirm() {
+        if (saving) return;
         if (defaultAccountId == null) {
+            toast(getString(R.string.messages_no_account));
+            return;
+        }
+        if (parsedRows.isEmpty()) {
+            toast(getString(R.string.messages_confirm_empty));
             return;
         }
         JSONArray arr = new JSONArray();
@@ -347,9 +339,11 @@ public class MessagesFragment extends Fragment {
                 JSONObject o = new JSONObject();
                 o.put("accountId", defaultAccountId);
                 o.put("amount", row.amount);
-                o.put("description", row.description);
-                o.put("counterparty", row.counterparty == null ? JSONObject.NULL : row.counterparty);
-                o.put("mpesaRef", row.mpesaRef == null ? JSONObject.NULL : row.mpesaRef);
+                o.put("description", shorten(describe(row), 500));
+                o.put("counterparty", row.counterparty == null
+                        ? JSONObject.NULL : shorten(row.counterparty, 200));
+                o.put("mpesaRef", row.mpesaRef == null
+                        ? JSONObject.NULL : shorten(row.mpesaRef, 100));
                 o.put("occurredAt", row.occurredAt);
                 o.put("source", "parsed");
                 o.put("status", "completed");
@@ -357,11 +351,17 @@ public class MessagesFragment extends Fragment {
             } catch (Exception ignored) {
             }
         }
-        if (arr.length() == 0) return;
+        if (arr.length() == 0) {
+            toast(getString(R.string.messages_confirm_empty));
+            return;
+        }
+        setSaving(true);
         finance.createTransactionsBatch(arr, new ResultCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject result) {
                 if (!isAdded()) return;
+                setSaving(false);
+                toast(getString(R.string.messages_saved));
                 if (!selectedInbox.isEmpty()) {
                     for (String id : new ArrayList<>(selectedInbox)) {
                         finance.approveSmsInbox(id, new ResultCallback<Boolean>() {
@@ -386,22 +386,39 @@ public class MessagesFragment extends Fragment {
 
             @Override
             public void onError(String message) {
+                if (!isAdded()) return;
+                setSaving(false);
+                toast(message == null || message.isEmpty()
+                        ? getString(R.string.messages_confirm_failed)
+                        : message);
             }
         });
     }
 
-    private void generateKey() {
-        finance.createSmsKey(new ResultCallback<String>() {
-            @Override
-            public void onSuccess(String token) {
-                if (!isAdded()) return;
-                new TokenStore(requireContext()).saveSmsKey(token);
-                keyView.setText(token == null || token.isEmpty() ? getString(R.string.messages_no_key) : token);
-            }
+    /** Short label for a parsed row; the server limits descriptions to 500 characters. */
+    private static String describe(ParsedMpesa.Row row) {
+        if (row.counterparty != null && !row.counterparty.trim().isEmpty()) {
+            return row.counterparty.trim();
+        }
+        String message = row.description == null ? "" : row.description.trim();
+        int cut = message.indexOf(". ");
+        if (cut > 0 && cut < 120) return message.substring(0, cut);
+        return shorten(message, 120);
+    }
 
-            @Override
-            public void onError(String message) {
-            }
-        });
+    private static String shorten(String value, int max) {
+        if (value == null) return "";
+        String trimmed = value.trim();
+        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max).trim();
+    }
+
+    private void setSaving(boolean value) {
+        saving = value;
+        if (confirmButton != null) confirmButton.setEnabled(!value);
+    }
+
+    private void toast(String message) {
+        if (!isAdded()) return;
+        android.widget.Toast.makeText(requireContext(), message, android.widget.Toast.LENGTH_SHORT).show();
     }
 }

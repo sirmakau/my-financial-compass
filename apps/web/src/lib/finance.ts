@@ -37,7 +37,27 @@ export const calculateFinancialTotals = (accounts: FinancialAccount[]) => {
   };
 };
 
+/**
+ * M-Pesa cash and Fuliza describe the same money: a negative M-Pesa balance is
+ * Fuliza borrowing, so the Fuliza debt must show at least that amount
+ * (M-Pesa -308 → Fuliza 308 owed). With no Fuliza debt the M-Pesa balance can
+ * never be negative. Mirrors the server's reconcileMpesaFuliza.
+ */
+export const reconcileMpesaFuliza = (
+  cash: number,
+  fulizaOwed: number,
+  hasFuliza: boolean,
+): { cash: number; fulizaOwed: number; available: number } => {
+  const owed = hasFuliza
+    ? Math.max(Math.abs(fulizaOwed), Math.max(0, -cash))
+    : Math.abs(fulizaOwed);
+  const mpesaCash = owed === 0 ? Math.max(0, cash) : cash;
+  const available = mpesaCash < 0 ? Math.min(0, mpesaCash + owed) : mpesaCash - owed;
+  return { cash: mpesaCash, fulizaOwed: owed, available };
+};
+
 export const calculateMpesaAvailable = (
   cash: number,
   fulizaOwed: number,
-): number => (cash < 0 ? cash : cash - fulizaOwed);
+  hasFuliza = fulizaOwed > 0,
+): number => reconcileMpesaFuliza(cash, fulizaOwed, hasFuliza).available;

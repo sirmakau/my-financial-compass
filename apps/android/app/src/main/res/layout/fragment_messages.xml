@@ -248,42 +248,6 @@
                         android:text="@string/messages_confirm" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Phone setup -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.MyFinancialCompass.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/grid_gap">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/TextAppearance.MyFinancialCompass.CardTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/messages_phone_title" />
-
-                    <TextView
-                        android:id="@+id/messages_key"
-                        style="@style/TextAppearance.MyFinancialCompass.Meta"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_3"
-                        android:text="@string/messages_no_key" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/messages_gen_key"
-                        style="@style/Widget.MyFinancialCompass.Button.Small"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_3"
-                        android:text="@string/messages_gen_key" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

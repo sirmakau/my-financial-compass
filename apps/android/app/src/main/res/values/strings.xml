@@ -73,9 +73,11 @@
     <string name="messages_parse">Parse with AI</string>
     <string name="messages_review_title">Review parsed transactions</string>
     <string name="messages_confirm">Confirm \u0026 Save</string>
-    <string name="messages_phone_title">Phone setup</string>
-    <string name="messages_no_key">No key yet. Generate one to forward SMS.</string>
-    <string name="messages_gen_key">Create key</string>
+    <string name="messages_no_account">Add an account first, then save the parsed transactions.</string>
+    <string name="messages_confirm_failed">Could not save the transactions. Try again.</string>
+    <string name="messages_parse_failed">Could not parse the messages. Try again.</string>
+    <string name="messages_confirm_empty">Select at least one transaction to save.</string>
+    <string name="messages_saved">Transactions saved</string>
     <string name="dashboard_no_accounts">No accounts yet. Accounts and transactions added through the web app will appear here.</string>
     <string name="dashboard_net_worth">Net worth</string>
     <string name="dashboard_cash">Cash</string>

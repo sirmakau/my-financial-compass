@@ -6,7 +6,7 @@ import { QuickAddTransaction } from "@/components/QuickAddTransaction";
 import { ArrowDownRight, ArrowUpRight, Wallet, TrendingUp, Landmark, HandCoins, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, PieChart, Pie, Cell } from "recharts";
-import { calculateFinancialTotals, calculateMpesaAvailable, isFuliza } from "@/lib/finance";
+import { calculateFinancialTotals, isFuliza, reconcileMpesaFuliza } from "@/lib/finance";
 
 const niceStep = (raw: number) => {
   if (raw <= 0) return 1;
@@ -57,10 +57,16 @@ const Dashboard = () => {
 
     const cash = accounts.filter(isMpesaCash).reduce((s, a) => s + Number(a.balance), 0);
     const fulizaAcc = accounts.find((a) => a.type === "debt" && isFuliza(a));
-    const fulizaOwed = fulizaAcc ? Math.abs(Number(fulizaAcc.balance)) : 0;
+    const fulizaStored = fulizaAcc ? Math.abs(Number(fulizaAcc.balance)) : 0;
     const fulizaLimit = fulizaAcc ? Number(fulizaAcc.credit_limit ?? 0) : 0;
-    const net = calculateMpesaAvailable(cash, fulizaOwed);
-    return { cash, fulizaOwed, fulizaLimit, net, hasFuliza: !!fulizaAcc };
+    const reconciled = reconcileMpesaFuliza(cash, fulizaStored, Boolean(fulizaAcc));
+    return {
+      cash: reconciled.cash,
+      fulizaOwed: reconciled.fulizaOwed,
+      fulizaLimit,
+      net: reconciled.available,
+      hasFuliza: !!fulizaAcc,
+    };
   }, [accounts]);
 
   const monthly = useMemo(() => {

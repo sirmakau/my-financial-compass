@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { calculateFinancialTotals, calculateMpesaAvailable, isFuliza } from "@/lib/finance";
+import {
+  calculateFinancialTotals,
+  calculateMpesaAvailable,
+  isFuliza,
+  reconcileMpesaFuliza,
+} from "@/lib/finance";
 
 const accounts = [
   { name: "M-Pesa", subtype: null, type: "cash" as const, balance: -600 },
@@ -29,8 +34,24 @@ describe("financial calculations", () => {
   });
 
   it("does not deduct Fuliza twice from a negative M-Pesa balance", () => {
-    expect(calculateMpesaAvailable(-600, 600)).toBe(-600);
-    expect(calculateMpesaAvailable(1000, 600)).toBe(400);
-    expect(calculateMpesaAvailable(1000, 0)).toBe(1000);
+    expect(calculateMpesaAvailable(-600, 600, true)).toBe(0);
+    expect(calculateMpesaAvailable(1000, 600, true)).toBe(400);
+    expect(calculateMpesaAvailable(1000, 0, true)).toBe(1000);
+  });
+
+  it("mirrors a negative M-Pesa balance in Fuliza debt", () => {
+    expect(reconcileMpesaFuliza(-308, 0, true)).toEqual({
+      cash: -308,
+      fulizaOwed: 308,
+      available: 0,
+    });
+  });
+
+  it("keeps the M-Pesa balance at or above zero when Fuliza owes nothing", () => {
+    expect(reconcileMpesaFuliza(-250, 0, false)).toEqual({
+      cash: 0,
+      fulizaOwed: 0,
+      available: 0,
+    });
   });
 });

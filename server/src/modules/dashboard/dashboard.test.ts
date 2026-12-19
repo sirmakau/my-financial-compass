@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateDashboard, isFuliza, type DashboardAccount } from "./service.js";
+import {
+  calculateDashboard,
+  isFuliza,
+  reconcileMpesaFuliza,
+  type DashboardAccount,
+} from "./service.js";
 
 const account = (overrides: Partial<DashboardAccount>): DashboardAccount => ({
   id: crypto.randomUUID(),
@@ -32,10 +37,11 @@ test("net worth excludes Fuliza debt but totals include it", () => {
   });
   // cash + investment + receivable - external debt (loan only, not Fuliza)
   assert.equal(summary.netWorth, 4400 + 2000 + 500 - 2200);
+  // M-Pesa -600 is Fuliza money, so the Fuliza debt shows at least 600.
   assert.equal(summary.mpesa.cash, -600);
-  assert.equal(summary.mpesa.fulizaOwed, 300);
+  assert.equal(summary.mpesa.fulizaOwed, 600);
   assert.equal(summary.mpesa.fulizaLimit, 1000);
-  assert.equal(summary.mpesa.available, -600);
+  assert.equal(summary.mpesa.available, 0);
   assert.equal(summary.hasAccounts, true);
   assert.equal(summary.hasTransactions, false);
 });
@@ -69,6 +75,37 @@ test("monthly income and expenses use only the current calendar month", () => {
   assert.equal(summary.recentTransactions.length, 3);
   assert.equal(summary.recentTransactions[1]?.title, "Naivas");
   assert.equal(summary.hasTransactions, true);
+});
+
+test("negative M-Pesa is mirrored by Fuliza debt", () => {
+  const accounts = [
+    account({ name: "M-Pesa", type: "cash", balance: "-308" }),
+    account({ name: "Fuliza", type: "debt", balance: "0", creditLimit: "1000" }),
+  ];
+
+  const summary = calculateDashboard(accounts, []);
+
+  assert.equal(summary.mpesa.cash, -308);
+  assert.equal(summary.mpesa.fulizaOwed, 308);
+  assert.equal(summary.mpesa.available, 0);
+});
+
+test("no Fuliza debt means the M-Pesa balance is never below zero", () => {
+  assert.deepEqual(reconcileMpesaFuliza(-250, 0, false), {
+    cash: 0,
+    fulizaOwed: 0,
+    available: 0,
+  });
+  assert.deepEqual(reconcileMpesaFuliza(-250, 0, true), {
+    cash: -250,
+    fulizaOwed: 250,
+    available: 0,
+  });
+  assert.deepEqual(reconcileMpesaFuliza(40, 0, true), {
+    cash: 40,
+    fulizaOwed: 0,
+    available: 40,
+  });
 });
 
 test("Fuliza detection matches name or subtype case-insensitively", () => {

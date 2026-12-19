@@ -1,6 +1,41 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAccountSchema } from "./schemas.js";
+import { reconcileAccountBalances, type Account } from "./service.js";
+
+const account = (overrides: Partial<Account>): Account => ({
+  id: overrides.id ?? crypto.randomUUID(),
+  name: "Account",
+  type: "cash",
+  subtype: null,
+  balance: 0,
+  creditLimit: null,
+  interestRate: null,
+  notes: null,
+  lastInterestAccruedAt: null,
+  createdAt: "2026-12-19T00:00:00.000Z",
+  ...overrides,
+});
+
+test("account list mirrors a negative M-Pesa balance in Fuliza debt", () => {
+  const mpesa = account({ name: "M-Pesa", type: "cash", balance: -308 });
+  const fuliza = account({ name: "Fuliza", type: "debt", balance: 0, creditLimit: 1000 });
+
+  const [reconciledMpesa, reconciledFuliza] = reconcileAccountBalances([mpesa, fuliza]);
+
+  assert.equal(reconciledMpesa?.balance, -308);
+  assert.equal(reconciledFuliza?.balance, -308);
+  assert.equal(mpesa.balance, -308);
+  assert.equal(fuliza.balance, 0);
+});
+
+test("account list keeps M-Pesa at or above zero when Fuliza owes nothing", () => {
+  const mpesa = account({ name: "M-Pesa", type: "cash", balance: -250 });
+
+  const [reconciled] = reconcileAccountBalances([mpesa]);
+
+  assert.equal(reconciled?.balance, 0);
+});
 
 test("account creation defaults balance and clears empty optional text", () => {
   const parsed = createAccountSchema.parse({

@@ -250,12 +250,8 @@ export const useGenerateInsights = () => {
   return useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Not authenticated");
-      // Still deterministic placeholder copy; wiring a model is separate work.
-      return [
-        "Your income has increased by 15% this month compared to last month.",
-        "Consider reviewing your entertainment expenses, which are 20% higher than average.",
-        "Your investment in MMF is performing well with accrued interest.",
-      ];
+      const data = await api<{ insights: string[] }>("/reports/insights");
+      return data.insights;
     },
   });
 };

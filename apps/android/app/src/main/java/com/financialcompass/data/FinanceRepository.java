@@ -257,39 +257,6 @@ public final class FinanceRepository {
         });
     }
 
-    public void getSmsKey(ResultCallback<String> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/sms-inbox/key", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                String tokenValue = result.json.isNull("token") ? null : result.json.optString("token", null);
-                MAIN.post(() -> callback.onSuccess(tokenValue));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
-    }
-
-    public void createSmsKey(ResultCallback<String> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.post("/api/v1/sms-inbox/key", new org.json.JSONObject(), token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                MAIN.post(() -> callback.onSuccess(result.json.optString("token", "")));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
-    }
-
     public void parseMpesa(String messages, ResultCallback<ParsedMpesa> callback) {
         EXECUTOR.execute(() -> {
             try {

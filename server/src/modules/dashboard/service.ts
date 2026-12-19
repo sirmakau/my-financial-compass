@@ -60,8 +60,25 @@ const amount = (value: string | number | null): number => Number(value) || 0;
 export const isFuliza = (account: Pick<DashboardAccount, "name" | "subtype">): boolean =>
   /fuliza/i.test(account.name) || /fuliza/i.test(account.subtype ?? "");
 
-const isMpesa = (account: Pick<DashboardAccount, "name" | "subtype">): boolean =>
+export const isMpesa = (account: Pick<DashboardAccount, "name" | "subtype">): boolean =>
   /m[-\s]?pesa/i.test(account.name) || /m[-\s]?pesa/i.test(account.subtype ?? "");
+
+/**
+ * M-Pesa cash and Fuliza describe the same money: when the M-Pesa balance is
+ * negative the shortfall is Fuliza borrowing, so the Fuliza debt must show at
+ * least that amount (M-Pesa -308 → Fuliza 308 owed). With no Fuliza debt the
+ * M-Pesa balance cannot be negative, so it is floored at zero.
+ */
+export function reconcileMpesaFuliza(
+  cash: number,
+  fulizaOwed: number,
+  hasFuliza: boolean,
+): { cash: number; fulizaOwed: number; available: number } {
+  const owed = hasFuliza ? Math.max(Math.abs(fulizaOwed), Math.max(0, -cash)) : Math.abs(fulizaOwed);
+  const mpesaCash = owed === 0 ? Math.max(0, cash) : cash;
+  const available = mpesaCash < 0 ? Math.min(0, mpesaCash + owed) : mpesaCash - owed;
+  return { cash: mpesaCash, fulizaOwed: owed, available };
+}
 
 /**
  * Pure dashboard math, mirroring apps/web/src/lib/finance.ts and the Dashboard
@@ -104,9 +121,11 @@ export function calculateDashboard(
   const fulizaAccount = accounts.find(
     (account) => account.type === "debt" && isFuliza(account),
   );
-  const fulizaOwed = fulizaAccount ? Math.abs(amount(fulizaAccount.balance)) : 0;
+  const fulizaOwedStored = fulizaAccount ? Math.abs(amount(fulizaAccount.balance)) : 0;
   const fulizaLimit = fulizaAccount ? Math.abs(amount(fulizaAccount.creditLimit)) : 0;
-  const available = mpesaCash < 0 ? mpesaCash : mpesaCash - fulizaOwed;
+  const reconciled = reconcileMpesaFuliza(mpesaCash, fulizaOwedStored, Boolean(fulizaAccount));
+  const fulizaOwed = reconciled.fulizaOwed;
+  const available = reconciled.available;
 
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const inMonth = transactions.filter((txn) => txn.occurredAt >= monthStart);
@@ -123,7 +142,7 @@ export function calculateDashboard(
     netWorth: cash + investment + receivable - externalDebt,
     totals: { cash, investment, debt, receivable },
     mpesa: {
-      cash: mpesaCash,
+      cash: reconciled.cash,
       fulizaOwed,
       fulizaLimit,
       available,

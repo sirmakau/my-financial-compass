@@ -8,6 +8,7 @@ public final class Transaction {
     public final String id;
     public final String accountId;
     public final String accountName;
+    public final String categoryId;
     public final String description;
     public final String counterparty;
     public final String mpesaRef;
@@ -20,6 +21,7 @@ public final class Transaction {
         id = row.optString("id", "");
         accountId = row.isNull("accountId") ? null : row.optString("accountId", null);
         accountName = row.isNull("accountName") ? null : row.optString("accountName", null);
+        categoryId = row.isNull("categoryId") ? null : row.optString("categoryId", null);
         description = row.isNull("description") ? null : row.optString("description", null);
         counterparty = row.isNull("counterparty") ? null : row.optString("counterparty", null);
         mpesaRef = row.isNull("mpesaRef") ? null : row.optString("mpesaRef", null);

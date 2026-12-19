@@ -47,11 +47,21 @@
     <string name="reports_generate">Generate</string>
 
     <string name="messages_title">Messages \u0026 Import</string>
-    <string name="messages_subtitle">Messages forwarded from your phone land below</string>
+    <string name="messages_subtitle">Import M-Pesa messages from your phone SMS</string>
     <string name="messages_inbox_title">From your phone</string>
     <string name="messages_no_inbox">No new messages.</string>
     <string name="messages_add_all">Add all</string>
     <string name="messages_dismiss">Dismiss</string>
+    <string name="messages_sms_db_title">Import from phone SMS</string>
+    <string name="messages_sms_db_detail">Read the latest M-Pesa and Fuliza messages straight from your phone inbox. Fuliza messages are grouped with their payment.</string>
+    <string name="messages_sms_db_load">Load latest 20 M-Pesa messages</string>
+    <string name="messages_sms_db_loading">Reading phone messages…</string>
+    <string name="messages_sms_db_empty">No M-Pesa messages found on this phone.</string>
+    <string name="messages_sms_db_add">Add selected to Raw M-Pesa SMS</string>
+    <string name="messages_sms_db_add_one">Add</string>
+    <string name="messages_sms_db_none_selected">Select at least one message first.</string>
+    <string name="messages_sms_db_added">%1$d message(s) added. Tap Parse with AI.</string>
+    <string name="messages_sms_db_permission">Allow SMS access to read your M-Pesa messages.</string>
     <string name="sms_consent_title">Capture M-Pesa messages</string>
     <string name="sms_consent_body">Ledger can read your M-Pesa SMS so transactions land in your inbox for review. Only messages from the MPESA sender are read — other messages, personal or otherwise, are ignored.</string>
     <string name="sms_consent_limits">Accepted messages are sent to your own Ledger account on the server, where you review and approve them. Nothing is posted automatically, and you can decline and paste a message by hand instead.</string>
@@ -78,6 +88,9 @@
     <string name="messages_parse_failed">Could not parse the messages. Try again.</string>
     <string name="messages_confirm_empty">Select at least one transaction to save.</string>
     <string name="messages_saved">Transactions saved</string>
+    <string name="category_pick_title">Choose category</string>
+    <string name="category_uncategorized">Uncategorized</string>
+    <string name="category_none_available">Categories are not available yet. Check your connection and try again.</string>
     <string name="dashboard_no_accounts">No accounts yet. Accounts and transactions added through the web app will appear here.</string>
     <string name="dashboard_net_worth">Net worth</string>
     <string name="dashboard_cash">Cash</string>
@@ -101,6 +114,9 @@
     <string name="transactions_all_accounts">All accounts</string>
     <string name="transactions_filter_account">Account</string>
     <string name="transactions_filter_direction">Direction</string>
+    <string name="transactions_filter_category">Category</string>
+    <string name="transactions_all_categories">All categories</string>
+    <string name="transactions_uncategorized">Uncategorized</string>
     <string name="transactions_direction_all">In &amp; Out</string>
     <string name="transactions_direction_in">Inflow</string>
     <string name="transactions_direction_out">Outflow</string>

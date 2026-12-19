@@ -30,6 +30,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_1" />
+
+        <TextView
+            android:id="@+id/parsed_category"
+            style="@style/TextAppearance.MyFinancialCompass.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_1"
+            android:background="@drawable/bg_badge_secondary"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="@dimen/spacing_2"
+            android:paddingTop="2dp"
+            android:paddingEnd="@dimen/spacing_2"
+            android:paddingBottom="2dp"
+            android:textColor="?attr/colorOnSurface" />
     </LinearLayout>
 
     <TextView

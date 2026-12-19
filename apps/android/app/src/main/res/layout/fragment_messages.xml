@@ -113,6 +113,69 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Import from phone SMS database -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/messages_sms_db_card"
+                style="@style/Widget.MyFinancialCompass.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/grid_gap">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TextAppearance.MyFinancialCompass.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/messages_sms_db_title" />
+
+                    <TextView
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_1"
+                        android:text="@string/messages_sms_db_detail" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/messages_sms_db_load"
+                        style="@style/Widget.MyFinancialCompass.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_3"
+                        android:text="@string/messages_sms_db_load" />
+
+                    <LinearLayout
+                        android:id="@+id/messages_sms_db_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="@dimen/spacing_3" />
+
+                    <TextView
+                        android:id="@+id/messages_sms_db_empty"
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="@dimen/spacing_6"
+                        android:paddingBottom="@dimen/spacing_6"
+                        android:gravity="center"
+                        android:text="@string/messages_sms_db_empty"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/messages_sms_db_add"
+                        style="@style/Widget.MyFinancialCompass.Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_3"
+                        android:text="@string/messages_sms_db_add"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Inbox -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.MyFinancialCompass.Card"

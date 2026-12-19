@@ -22,7 +22,7 @@ The site can be visited without signing in:
 - `/Documentation` - Ledger, M-Pesa, and MacroDroid setup guide
 - `/auth` - Sign in and account creation
 
-The Android Ledger APK is available from the Apps page and is served as `public/ledger.apk`.
+The Android Ledger APK is available from the Apps page and is served as `apps/web/public/ledger.apk`. It is a debug-signed build that points at the production API (`https://my-financial-compass.onrender.com`).
 
 ## Authenticated application
 

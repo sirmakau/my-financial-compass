@@ -14,9 +14,11 @@ import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -24,6 +26,7 @@ import com.financialcompass.data.AuthRepository;
 import com.financialcompass.data.FinanceRepository;
 import com.financialcompass.data.ResultCallback;
 import com.financialcompass.model.Account;
+import com.financialcompass.model.Category;
 import com.financialcompass.model.Transaction;
 import com.financialcompass.model.TransactionsPage;
 import com.financialcompass.util.MoneyFormat;
@@ -35,10 +38,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Transactions list backed by GET /api/v1/transactions. Search, account and
- * direction filters are applied server-side; pagination uses the returned
- * total. The web's category filter, quick-add, edit and delete actions need API
- * endpoints that do not exist yet and are intentionally absent.
+ * Transactions list backed by GET /api/v1/transactions. Search, account,
+ * category and direction filters are applied server-side; pagination uses the
+ * returned total. Tapping a category lets the user reassign it, like the web.
  */
 public class TransactionsFragment extends Fragment {
 
@@ -61,10 +63,14 @@ public class TransactionsFragment extends Fragment {
     private MaterialButton next;
     private TextInputEditText search;
     private MaterialAutoCompleteTextView accountFilter;
+    private MaterialAutoCompleteTextView categoryFilter;
     private MaterialAutoCompleteTextView directionFilter;
 
     private ArrayAdapter<String> accountAdapter;
+    private ArrayAdapter<String> categoryAdapter;
     private final List<Account> filterAccounts = new ArrayList<>();
+    private final List<Category> filterCategories = new ArrayList<>();
+    private TransactionsPage lastResult;
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private final Runnable searchRunnable = () -> {
         page = 1;
@@ -75,6 +81,7 @@ public class TransactionsFragment extends Fragment {
     private int total;
     private int allTotal;
     private String selectedAccountId;
+    private String selectedCategoryId;
     private String direction = "all";
     private String searchQuery = "";
 
@@ -105,6 +112,7 @@ public class TransactionsFragment extends Fragment {
         next = view.findViewById(R.id.transactions_next);
         search = view.findViewById(R.id.transactions_search);
         accountFilter = view.findViewById(R.id.transactions_account_filter);
+        categoryFilter = view.findViewById(R.id.transactions_category_filter);
         directionFilter = view.findViewById(R.id.transactions_direction_filter);
 
         subtitle.setText(getString(R.string.transactions_subtitle, 0, 0));
@@ -130,6 +138,18 @@ public class TransactionsFragment extends Fragment {
             selectedAccountId = position == 0 || position - 1 >= filterAccounts.size()
                     ? null
                     : filterAccounts.get(position - 1).id;
+            page = 1;
+            loadTransactions();
+        });
+
+        categoryAdapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_list_item_1, new ArrayList<>());
+        categoryFilter.setAdapter(categoryAdapter);
+        categoryFilter.setText(getString(R.string.transactions_all_categories), false);
+        categoryFilter.setOnItemClickListener((parent, item, position, id) -> {
+            selectedCategoryId = position == 0 || position - 1 >= filterCategories.size()
+                    ? null
+                    : filterCategories.get(position - 1).id;
             page = 1;
             loadTransactions();
         });
@@ -173,6 +193,7 @@ public class TransactionsFragment extends Fragment {
         });
 
         loadFilterAccounts();
+        loadFilterCategories();
         loadTransactions();
     }
 
@@ -206,6 +227,39 @@ public class TransactionsFragment extends Fragment {
         });
     }
 
+    private void loadFilterCategories() {
+        finance.loadCategories(new ResultCallback<List<Category>>() {
+            @Override
+            public void onSuccess(List<Category> categories) {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                filterCategories.clear();
+                filterCategories.addAll(categories);
+
+                categoryAdapter.clear();
+                categoryAdapter.add(getString(R.string.transactions_all_categories));
+                for (Category category : categories) {
+                    categoryAdapter.add(category.name);
+                }
+                categoryAdapter.notifyDataSetChanged();
+
+                if (selectedCategoryId != null && !containsCategory(selectedCategoryId)) {
+                    selectedCategoryId = null;
+                    categoryFilter.setText(getString(R.string.transactions_all_categories), false);
+                }
+                if (lastResult != null) {
+                    render(lastResult);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // The list still loads; the category filter stays at "All categories".
+            }
+        });
+    }
+
     private void loadTransactions() {
         if (loading == null) {
             return;
@@ -215,7 +269,8 @@ public class TransactionsFragment extends Fragment {
         empty.setVisibility(View.GONE);
 
         int offset = (page - 1) * PAGE_SIZE;
-        finance.loadTransactions(PAGE_SIZE, offset, selectedAccountId, direction, searchQuery,
+        finance.loadTransactions(PAGE_SIZE, offset, selectedAccountId, selectedCategoryId,
+                direction, searchQuery,
                 new ResultCallback<TransactionsPage>() {
                     @Override
                     public void onSuccess(TransactionsPage result) {
@@ -250,6 +305,7 @@ public class TransactionsFragment extends Fragment {
     }
 
     private void render(TransactionsPage result) {
+        lastResult = result;
         loading.setVisibility(View.GONE);
         errorCard.setVisibility(View.GONE);
 
@@ -306,6 +362,10 @@ public class TransactionsFragment extends Fragment {
                     .setVisibility("pending".equals(transaction.status)
                             ? View.VISIBLE : View.GONE);
 
+            TextView category = row.findViewById(R.id.transaction_category);
+            category.setText(categoryName(transaction.categoryId));
+            category.setOnClickListener(v -> pickTransactionCategory(transaction));
+
             TextView reference = row.findViewById(R.id.transaction_mpesa_ref);
             if (transaction.mpesaRef == null || transaction.mpesaRef.isEmpty()) {
                 reference.setVisibility(View.GONE);
@@ -329,6 +389,74 @@ public class TransactionsFragment extends Fragment {
         previous.setEnabled(page > 1);
         next.setEnabled(page < pages);
         footer.setVisibility(total > PAGE_SIZE ? View.VISIBLE : View.GONE);
+    }
+
+    private String categoryName(String id) {
+        if (id != null) {
+            for (Category category : filterCategories) {
+                if (category.id.equals(id)) {
+                    return category.name;
+                }
+            }
+        }
+        return getString(R.string.transactions_uncategorized);
+    }
+
+    private void pickTransactionCategory(Transaction transaction) {
+        if (filterCategories.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.category_none_available,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[filterCategories.size() + 1];
+        labels[0] = getString(R.string.transactions_uncategorized);
+        for (int i = 0; i < filterCategories.size(); i++) {
+            labels[i + 1] = filterCategories.get(i).name;
+        }
+        int checked = 0;
+        if (transaction.categoryId != null) {
+            for (int i = 0; i < filterCategories.size(); i++) {
+                if (filterCategories.get(i).id.equals(transaction.categoryId)) {
+                    checked = i + 1;
+                    break;
+                }
+            }
+        }
+        final int selected = checked;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.category_pick_title)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    String next = which == 0 ? null : filterCategories.get(which - 1).id;
+                    if (next == null ? transaction.categoryId == null : next.equals(transaction.categoryId)) {
+                        return;
+                    }
+                    finance.updateTransactionCategory(transaction.id, next,
+                            new ResultCallback<Boolean>() {
+                                @Override
+                                public void onSuccess(Boolean ok) {
+                                    if (!isAdded() || getView() == null) return;
+                                    loadTransactions();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    if (!isAdded()) return;
+                                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private boolean containsCategory(String id) {
+        for (Category category : filterCategories) {
+            if (category.id.equals(id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean containsAccount(String id) {

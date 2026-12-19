@@ -127,8 +127,9 @@ after(async () => {
 });
 
 test("GET /transactions applies filters, pagination and returns account names", async () => {
+  const categoryId = randomUUID();
   const response = await fetch(
-    `${baseUrl}?limit=10&offset=10&direction=out&q=Naivas&accountId=${accountId}`,
+    `${baseUrl}?limit=10&offset=10&direction=out&q=Naivas&accountId=${accountId}&categoryId=${categoryId}`,
     { headers: { authorization: `Bearer ${token}` } },
   );
 
@@ -146,7 +147,7 @@ test("GET /transactions applies filters, pagination and returns account names", 
   assert.equal(body.limit, 10);
   assert.equal(body.offset, 10);
   assert.equal(body.transactions[0]?.accountName, "M-Pesa");
-  assert.deepEqual(lastFilters, { accountId, direction: "out", q: "Naivas" });
+  assert.deepEqual(lastFilters, { accountId, categoryId, direction: "out", q: "Naivas" });
   assert.equal(lastLimit, 10);
   assert.equal(lastOffset, 10);
 });

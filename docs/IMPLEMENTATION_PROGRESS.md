@@ -44,7 +44,7 @@ Status legend: ✅ done · 🟡 partial · ⬜ not started · 🚫 blocked
 | Categories API | ✅ | `GET` + `POST /api/v1/categories` (`server/src/modules/categories/*`); migration `0007_categories_and_snapshots.sql` |
 | Dashboard summary API | ✅ | `GET /api/v1/dashboard/summary`; pure math + tests; includes M-Pesa/Fuliza reconciliation |
 | Accounts API | ✅ | `GET`/`POST /api/v1/accounts`, `DELETE /:id`, `GET /snapshots`, `POST /reset`, `POST /:id/accrue-interest`; balances reconciled on read (M-Pesa / Fuliza rule) without changing stored rows |
-| Transactions API | ✅ | `GET` with search/account/direction/pagination, `POST /`, `POST /batch`, `PATCH /:id`, `DELETE /:id`; duplicate M-Pesa refs rejected via `0008_mpesa_code_dedupe.sql` |
+| Transactions API | ✅ | `GET` with search/account/category/direction/pagination, `POST /`, `POST /batch`, `PATCH /:id`, `DELETE /:id`; duplicate M-Pesa refs rejected via `0008_mpesa_code_dedupe.sql` |
 | M-Pesa SMS parser | ✅ | Deterministic parser `server/src/modules/mpesa/*`; `POST /api/v1/mpesa/parse` returns rows, warnings and errors and never writes to the database |
 | SMS inbox + webhook | ✅ | `server/src/modules/smsInbox/*`; webhook key check (`x-ledger-key`), pending/approve/dismiss, key create/rotate; migration `0001` |
 | Reports API | ✅ | `GET /summary` (receivables aging + `insights`) and `GET /insights` (month-over-month, savings rate); pure `insights.ts` + tests |
@@ -103,15 +103,15 @@ The database functions and triggers still own balance updates. A separate double
 - [x] Auth screens: sign in, sign up, email verification; OkHttp client, auth/finance repository layer, encrypted token store
 - [x] Dashboard connected to `/api/v1/dashboard/summary`
 - [x] Accounts connected to `GET`/`POST`/`DELETE /api/v1/accounts` (list, empty, error, create, delete, accrual)
-- [x] Transactions connected to `GET /api/v1/transactions` (search, account and direction filters, pagination, loading/empty/error)
+- [x] Transactions connected to `GET /api/v1/transactions` (search, account, category and direction filters, pagination, loading/empty/error); each row shows its category and tapping it opens the category picker (`PATCH /api/v1/transactions/:id`)
 - [x] Reports connected to `/api/v1/reports/summary` (aging + insights)
-- [x] Messages / M-Pesa inbox: SMS consent, receiver, WorkManager queue, catch-up sync, `POST /api/v1/mpesa/parse`, batch confirm, approve/dismiss; SMS key UI removed; confirm disables while saving and shows toasts
+- [x] Messages / M-Pesa inbox: SMS consent, receiver, WorkManager queue, catch-up sync, `POST /api/v1/mpesa/parse`, batch confirm, approve/dismiss; SMS key UI removed; confirm disables while saving and shows toasts; on-device import reads the phone SMS database (`content://sms/inbox`) for the latest 20 M-Pesa/Fuliza transactions, grouped by transaction code, and adds them to the paste box; parse sends the user's category names and each parsed row shows its category for tapping to change before saving
 - [x] Food screen (server static combos + Android)
 - [ ] Settings screen (dark/light toggle, sign out, reset balances)
 - [ ] Inbox badge on the Messages tab (needs a pending count from the API)
 - [ ] Android SQLite persistence and general offline sync (only the SMS queue is durable)
 - [ ] Device install and rendered-screen check (no emulator/system image on this machine)
-- [ ] APK build pipeline and download route (current `public/ledger.apk` and `src/assets/base.apk` are from another app)
+- [x] APK build pipeline and download route (real debug APK at `apps/web/public/ledger.apk`, built against the production API)
 
 ## Phase 7 — M-Pesa ingestion ✅ (device check open)
 
@@ -139,7 +139,7 @@ Web offline works through the query cache and outbox. Android has a durable queu
 - [x] Render production build fixed (compile-time deps moved to `dependencies`; commit `70bb463`)
 - [x] Neon database in use
 - [ ] Production env vars and migrations confirmed on Render
-- [ ] APK hosting at `/apps/ledger.apk`
+- [x] APK hosting at `/ledger.apk` (`apps/web/public/ledger.apk`, linked from the Apps and Landing pages)
 - [ ] Health and endpoint verification on production
 
 ## Phase 10 — Final verification 🟡
@@ -165,7 +165,7 @@ Web offline works through the query cache and outbox. Android has a durable queu
 | Stale `bun.lockb`, `package.json.backup`, `package-lock.json.backup` at root | Open — decide whether to delete |
 | Auth rate limiter is per-process memory, so limits do not hold across instances | Open — needs a shared store when the API scales beyond one process |
 | `drizzle-kit generate` only resolves `drizzle-orm` after it is installed into `server/node_modules` | Open |
-| Two APK copies (`public/ledger.apk`, `src/assets/base.apk`) are byte-identical and belong to an unrelated app (`com.app.soldjar`, Kotlin + ads) | Open — replace or remove once a real APK exists |
+| APK files under `apps/web` used to belong to an unrelated app (`com.app.soldjar`, Kotlin + ads) | Resolved — `public/ledger.apk` is now the real Ledger APK (`com.financialcompass`); unused `src/assets/base.apk` removed |
 | Snapshot reset zeroes balances without reverse entries | Open — resolved by Phase 4 ledger |
 | `logs.txt` at repository root | Open — untracked content, decide whether to delete |
 
@@ -197,4 +197,7 @@ Web offline works through the query cache and outbox. Android has a durable queu
 | 2026-12-19 | `npm run typecheck` | pass (server + web) |
 | 2026-12-19 | `npm run build` (web + server) | success (Vite build 4.4s; server `tsc` clean) |
 | 2026-12-19 | `gradle :app:assembleDebug` | BUILD SUCCESSFUL; APK at `apps/android/app/build/outputs/apk/debug/app-debug.apk` (7.7 MB), not installed on a device |
+| 2026-12-20 | `gradle :app:assembleDebug -PMFC_API_BASE_URL=https://my-financial-compass.onrender.com` | BUILD SUCCESSFUL; copied to `apps/web/public/ledger.apk`; package `com.financialcompass`; production `/health` and `/api/v1` return 200 |
+| 2026-12-20 | `npm test -w @mfc/server` | 41/41 pass after adding `categoryId` filter |
+| 2026-12-20 | Android category check on device | Parsed row showed category "Other"; picker listed default categories; choosing "Shopping" updated the row; Transactions screen showed the Category filter and category pills |
 | 2026-12-19 | `npm run db:migrate -w @mfc/server -- --dry-run` | Could not check: Neon unreachable from this environment (`ENETUNREACH`) |

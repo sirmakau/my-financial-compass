@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.financialcompass.model.Account;
+import com.financialcompass.model.Category;
 import com.financialcompass.model.MealCombo;
 import com.financialcompass.model.DashboardSummary;
 import com.financialcompass.model.ParsedMpesa;
@@ -109,8 +110,26 @@ public final class FinanceRepository {
         });
     }
 
-    public void loadTransactions(int limit, int offset, String accountId, String direction,
-                                 String query, ResultCallback<TransactionsPage> callback) {
+    public void loadCategories(ResultCallback<List<Category>> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                ApiClient.Result result = withAuth(token ->
+                        ApiClient.get("/api/v1/categories", token));
+                if (!result.isSuccessful() || result.json == null) {
+                    deliverError(callback, result.errorMessage);
+                    return;
+                }
+                List<Category> categories = Category.listFromJson(result.json);
+                MAIN.post(() -> callback.onSuccess(categories));
+            } catch (IOException e) {
+                deliverError(callback, ApiClient.networkError(e));
+            }
+        });
+    }
+
+    public void loadTransactions(int limit, int offset, String accountId, String categoryId,
+                                 String direction, String query,
+                                 ResultCallback<TransactionsPage> callback) {
         StringBuilder path = new StringBuilder("/api/v1/transactions?limit=")
                 .append(limit)
                 .append("&offset=")
@@ -119,6 +138,9 @@ public final class FinanceRepository {
                 .append(direction == null ? "all" : direction);
         if (accountId != null && !accountId.isEmpty()) {
             path.append("&accountId=").append(encode(accountId));
+        }
+        if (categoryId != null && !categoryId.isEmpty()) {
+            path.append("&categoryId=").append(encode(categoryId));
         }
         if (query != null && !query.trim().isEmpty()) {
             path.append("&q=").append(encode(query.trim()));
@@ -257,12 +279,40 @@ public final class FinanceRepository {
         });
     }
 
-    public void parseMpesa(String messages, ResultCallback<ParsedMpesa> callback) {
+    public void updateTransactionCategory(String transactionId, String categoryId,
+                                          ResultCallback<Boolean> callback) {
         EXECUTOR.execute(() -> {
             try {
                 org.json.JSONObject body = new org.json.JSONObject()
+                        .put("categoryId", categoryId == null ? org.json.JSONObject.NULL : categoryId);
+                ApiClient.Result result = withAuth(token ->
+                        ApiClient.patch("/api/v1/transactions/" + transactionId, body, token));
+                if (!result.isSuccessful()) {
+                    deliverError(callback, result.errorMessage);
+                    return;
+                }
+                MAIN.post(() -> callback.onSuccess(true));
+            } catch (IOException e) {
+                deliverError(callback, ApiClient.networkError(e));
+            } catch (org.json.JSONException e) {
+                deliverError(callback, "Could not build the category request.");
+            }
+        });
+    }
+
+    public void parseMpesa(String messages, List<String> categoryNames,
+                           ResultCallback<ParsedMpesa> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                org.json.JSONArray categoryArray = new org.json.JSONArray();
+                if (categoryNames != null) {
+                    for (String name : categoryNames) {
+                        categoryArray.put(name);
+                    }
+                }
+                org.json.JSONObject body = new org.json.JSONObject()
                         .put("messages", messages)
-                        .put("categories", new org.json.JSONArray());
+                        .put("categories", categoryArray);
                 ApiClient.Result result = withAuth(token ->
                         ApiClient.post("/api/v1/mpesa/parse", body, token));
                 if (!result.isSuccessful() || result.json == null) {

@@ -26,19 +26,27 @@ import com.financialcompass.data.AuthRepository;
 import com.financialcompass.data.FinanceRepository;
 import com.financialcompass.data.ResultCallback;
 import com.financialcompass.model.Account;
+import com.financialcompass.model.Category;
 import com.financialcompass.model.ParsedMpesa;
 import com.financialcompass.model.SmsInboxItem;
+import com.financialcompass.sms.PhoneSms;
 import com.financialcompass.util.MoneyFormat;
 
+import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.button.MaterialButton;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MessagesFragment extends Fragment {
 
@@ -57,13 +65,23 @@ public class MessagesFragment extends Fragment {
 
     private EditText text;
     private List<Account> accounts = new ArrayList<>();
+    private final List<Category> categories = new ArrayList<>();
     private String defaultAccountId;
+
+    private LinearLayout smsDbContainer;
+    private TextView smsDbEmpty;
+    private MaterialButton smsDbLoad;
+    private MaterialButton smsDbAdd;
+    private final List<PhoneSms.Entry> phoneEntries = new ArrayList<>();
+    private final Set<Integer> selectedPhone = new HashSet<>();
+    private static final ExecutorService PHONE_SMS_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private View rowsCard;
     private LinearLayout rowsContainer;
     private MaterialButton confirmButton;
     private boolean saving;
     private final List<ParsedMpesa.Row> parsedRows = new ArrayList<>();
+    private final List<String> rowCategoryIds = new ArrayList<>();
     private final List<Boolean> included = new ArrayList<>();
 
     private TextView captureStatus;
@@ -94,6 +112,13 @@ public class MessagesFragment extends Fragment {
 
         text = view.findViewById(R.id.messages_text);
 
+        smsDbContainer = view.findViewById(R.id.messages_sms_db_container);
+        smsDbEmpty = view.findViewById(R.id.messages_sms_db_empty);
+        smsDbLoad = view.findViewById(R.id.messages_sms_db_load);
+        smsDbAdd = view.findViewById(R.id.messages_sms_db_add);
+        smsDbLoad.setOnClickListener(v -> loadPhoneSms());
+        smsDbAdd.setOnClickListener(v -> addSelectedPhoneSms());
+
         rowsCard = view.findViewById(R.id.messages_rows_card);
         rowsContainer = view.findViewById(R.id.messages_rows_container);
 
@@ -113,6 +138,10 @@ public class MessagesFragment extends Fragment {
         confirmButton.setOnClickListener(v -> confirm());
 
         load();
+        loadCategories(null);
+        if (PhoneSms.canRead(requireContext())) {
+            loadPhoneSms();
+        }
     }
 
     @Override
@@ -144,6 +173,9 @@ public class MessagesFragment extends Fragment {
         updateCaptureStatus();
         if (SmsCaptureCard.isGranted(requireContext())) {
             MpesaSmsSync.catchUpAsync(requireContext());
+        }
+        if (PhoneSms.canRead(requireContext())) {
+            loadPhoneSms();
         }
     }
 
@@ -250,6 +282,88 @@ public class MessagesFragment extends Fragment {
         }
     }
 
+    /** Reads the phone SMS database and shows the latest M-Pesa/Fuliza transactions. */
+    private void loadPhoneSms() {
+        if (!isAdded() || smsDbContainer == null) return;
+        if (!PhoneSms.canRead(requireContext())) {
+            toast(getString(R.string.messages_sms_db_permission));
+            SmsCaptureCard.requestPermissions(this);
+            return;
+        }
+        smsDbLoad.setEnabled(false);
+        smsDbLoad.setText(R.string.messages_sms_db_loading);
+        final Context app = requireContext().getApplicationContext();
+        PHONE_SMS_EXECUTOR.execute(() -> {
+            final List<PhoneSms.Entry> entries = PhoneSms.latestMpesa(app, PhoneSms.DEFAULT_LIMIT);
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (!isAdded() || getView() == null || smsDbLoad == null) return;
+                smsDbLoad.setEnabled(true);
+                smsDbLoad.setText(R.string.messages_sms_db_load);
+                phoneEntries.clear();
+                phoneEntries.addAll(entries);
+                selectedPhone.clear();
+                renderPhoneSms();
+            });
+        });
+    }
+
+    private void renderPhoneSms() {
+        smsDbContainer.removeAllViews();
+        boolean empty = phoneEntries.isEmpty();
+        smsDbEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        smsDbAdd.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) return;
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        SimpleDateFormat format = new SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.getDefault());
+        for (int i = 0; i < phoneEntries.size(); i++) {
+            final int index = i;
+            PhoneSms.Entry item = phoneEntries.get(index);
+            View row = inflater.inflate(R.layout.item_sms_inbox, smsDbContainer, false);
+            CheckBox cb = row.findViewById(R.id.sms_inbox_checkbox);
+            cb.setChecked(selectedPhone.contains(index));
+            cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked) selectedPhone.add(index);
+                else selectedPhone.remove(index);
+            });
+            ((TextView) row.findViewById(R.id.sms_inbox_body)).setText(item.body);
+            String meta = format.format(new Date(item.date));
+            if (item.fuliza) meta = meta + " · Fuliza";
+            ((TextView) row.findViewById(R.id.sms_inbox_meta)).setText(meta);
+            MaterialButton add = row.findViewById(R.id.sms_inbox_add);
+            add.setText(R.string.messages_sms_db_add_one);
+            add.setOnClickListener(v -> {
+                appendToPaste(item.body);
+                if (!selectedPhone.contains(index)) selectedPhone.add(index);
+                renderPhoneSms();
+            });
+            row.findViewById(R.id.sms_inbox_dismiss).setVisibility(View.GONE);
+            smsDbContainer.addView(row);
+        }
+    }
+
+    private void addSelectedPhoneSms() {
+        if (selectedPhone.isEmpty()) {
+            toast(getString(R.string.messages_sms_db_none_selected));
+            return;
+        }
+        int count = 0;
+        for (int index : new ArrayList<>(selectedPhone)) {
+            if (index < 0 || index >= phoneEntries.size()) continue;
+            appendToPaste(phoneEntries.get(index).body);
+            count++;
+        }
+        selectedPhone.clear();
+        renderPhoneSms();
+        toast(getString(R.string.messages_sms_db_added, count));
+    }
+
+    private void appendToPaste(String body) {
+        String existing = text.getText().toString().trim();
+        text.setText(existing.isEmpty() ? body : existing + "\n\n" + body);
+    }
+
     private void addAllInbox() {
         StringBuilder sb = new StringBuilder(text.getText().toString().trim());
         for (SmsInboxItem item : inboxItems) {
@@ -278,15 +392,76 @@ public class MessagesFragment extends Fragment {
         renderInbox();
     }
 
+    private void loadCategories(Runnable onDone) {
+        finance.loadCategories(new ResultCallback<List<Category>>() {
+            @Override
+            public void onSuccess(List<Category> list) {
+                if (!isAdded()) return;
+                categories.clear();
+                categories.addAll(list);
+                if (!parsedRows.isEmpty() && getView() != null) renderRows();
+                if (onDone != null) onDone.run();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (onDone != null) onDone.run();
+            }
+        });
+    }
+
+    private List<String> categoryNames() {
+        List<String> names = new ArrayList<>();
+        for (Category category : categories) names.add(category.name);
+        return names;
+    }
+
+    /** Same fallback order as the web import: exact name, then Miscellaneous, then Other. */
+    private String categoryIdForName(String name) {
+        if (name != null) {
+            for (Category category : categories) {
+                if (category.name.equalsIgnoreCase(name.trim())) return category.id;
+            }
+        }
+        for (Category category : categories) {
+            if (category.name.equalsIgnoreCase("Miscellaneous")) return category.id;
+        }
+        for (Category category : categories) {
+            if (category.name.equalsIgnoreCase("Other")) return category.id;
+        }
+        return null;
+    }
+
+    private String categoryName(String id) {
+        if (id != null) {
+            for (Category category : categories) {
+                if (category.id.equals(id)) return category.name;
+            }
+        }
+        return getString(R.string.category_uncategorized);
+    }
+
     private void parse() {
         String value = text.getText().toString().trim();
         if (value.isEmpty()) return;
-        finance.parseMpesa(value, new ResultCallback<ParsedMpesa>() {
+        if (categories.isEmpty()) {
+            loadCategories(() -> doParse(value));
+        } else {
+            doParse(value);
+        }
+    }
+
+    private void doParse(String value) {
+        finance.parseMpesa(value, categoryNames(), new ResultCallback<ParsedMpesa>() {
             @Override
             public void onSuccess(ParsedMpesa result) {
                 if (!isAdded() || getView() == null) return;
                 parsedRows.clear();
                 parsedRows.addAll(result.transactions);
+                rowCategoryIds.clear();
+                for (ParsedMpesa.Row row : parsedRows) {
+                    rowCategoryIds.add(categoryIdForName(row.suggestedCategory));
+                }
                 included.clear();
                 for (int i = 0; i < parsedRows.size(); i++) included.add(true);
                 renderRows();
@@ -317,8 +492,45 @@ public class MessagesFragment extends Fragment {
                     row.counterparty != null && !row.counterparty.isEmpty() ? row.counterparty : row.description);
             ((TextView) v.findViewById(R.id.parsed_amount)).setText(MoneyFormat.kes(row.amount, true));
             ((TextView) v.findViewById(R.id.parsed_date)).setText(row.occurredAt);
+            TextView category = v.findViewById(R.id.parsed_category);
+            String categoryId = index < rowCategoryIds.size() ? rowCategoryIds.get(index) : null;
+            category.setText(categoryName(categoryId));
+            category.setOnClickListener(x -> pickCategory(index));
             rowsContainer.addView(v);
         }
+    }
+
+    private void pickCategory(int rowIndex) {
+        if (categories.isEmpty()) {
+            toast(getString(R.string.category_none_available));
+            return;
+        }
+        String[] labels = new String[categories.size() + 1];
+        labels[0] = getString(R.string.category_uncategorized);
+        for (int i = 0; i < categories.size(); i++) labels[i + 1] = categories.get(i).name;
+        String currentId = rowIndex < rowCategoryIds.size() ? rowCategoryIds.get(rowIndex) : null;
+        int checked = 0;
+        if (currentId != null) {
+            for (int i = 0; i < categories.size(); i++) {
+                if (categories.get(i).id.equals(currentId)) {
+                    checked = i + 1;
+                    break;
+                }
+            }
+        }
+        final int selected = checked;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.category_pick_title)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    if (rowIndex < rowCategoryIds.size()) {
+                        rowCategoryIds.set(rowIndex,
+                                which == 0 ? null : categories.get(which - 1).id);
+                    }
+                    renderRows();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void confirm() {
@@ -338,6 +550,8 @@ public class MessagesFragment extends Fragment {
             try {
                 JSONObject o = new JSONObject();
                 o.put("accountId", defaultAccountId);
+                String categoryId = i < rowCategoryIds.size() ? rowCategoryIds.get(i) : null;
+                o.put("categoryId", categoryId == null ? JSONObject.NULL : categoryId);
                 o.put("amount", row.amount);
                 o.put("description", shorten(describe(row), 500));
                 o.put("counterparty", row.counterparty == null
@@ -377,6 +591,7 @@ public class MessagesFragment extends Fragment {
                     selectedInbox.clear();
                 }
                 parsedRows.clear();
+                rowCategoryIds.clear();
                 included.clear();
                 rowsContainer.removeAllViews();
                 rowsCard.setVisibility(View.GONE);

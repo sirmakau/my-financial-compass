@@ -49,6 +49,7 @@ export function createTransactionsRouter(
       const auth = res.locals.auth as AuthContext;
       const filters: TransactionFilters = {
         accountId: query.accountId,
+        categoryId: query.categoryId,
         direction: query.direction,
         q: query.q,
       };

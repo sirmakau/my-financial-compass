@@ -19,6 +19,7 @@ export type TransactionDirection = "all" | "in" | "out";
 
 export interface TransactionFilters {
   accountId?: string;
+  categoryId?: string;
   direction: TransactionDirection;
   q?: string;
 }

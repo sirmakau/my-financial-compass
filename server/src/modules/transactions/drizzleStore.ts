@@ -28,6 +28,9 @@ const conditionsFor = (userId: string, filters: TransactionFilters): SQL[] => {
   if (filters.accountId) {
     conditions.push(eq(transactions.accountId, filters.accountId));
   }
+  if (filters.categoryId) {
+    conditions.push(eq(transactions.categoryId, filters.categoryId));
+  }
   if (filters.direction === "in") {
     conditions.push(gte(transactions.amount, "0"));
   } else if (filters.direction === "out") {

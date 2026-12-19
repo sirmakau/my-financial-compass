@@ -73,6 +73,17 @@ public final class ApiClient {
         return execute(builder.build());
     }
 
+    public static Result patch(String path, JSONObject body, String accessToken) throws IOException {
+        Request.Builder builder = new Request.Builder()
+                .url(BASE_URL + path)
+                .patch(RequestBody.create(body.toString(), JSON))
+                .header("Accept", "application/json");
+        if (accessToken != null) {
+            builder.header("Authorization", "Bearer " + accessToken);
+        }
+        return execute(builder.build());
+    }
+
     public static Result get(String path, String accessToken) throws IOException {
         Request request = new Request.Builder()
                 .url(BASE_URL + path)

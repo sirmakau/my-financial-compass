@@ -14,10 +14,10 @@ The visual reference is the **mobile** layout of the web app (`apps/web/src/comp
 
 ```bash
 cd apps/android
-gradle :app:assembleDebug
+gradle :app:assembleDebug -PMFC_API_BASE_URL=https://my-financial-compass.onrender.com
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Android Studio users can open the `apps/android` folder directly; the Gradle wrapper is not committed, so use the Studio-bundled Gradle or install Gradle locally.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Copy it to `apps/web/public/ledger.apk` to serve it from the Apps page. Android Studio users can open the `apps/android` folder directly; the Gradle wrapper is not committed, so use the Studio-bundled Gradle or install Gradle locally.
 
 ## Structure
 
@@ -32,6 +32,7 @@ app/src/main/
                                                     encrypted token store
   java/com/financialcompass/MpesaSmsReceiver.java   SMS_RECEIVED capture, MPESA sender only
   java/com/financialcompass/MpesaSmsSync.java       catch-up inbox scan (first launch + every open)
+  java/com/financialcompass/sms/PhoneSms.java       on-device SMS database import (latest 20 M-Pesa/Fuliza)
   java/com/financialcompass/SmsConsentActivity.java consent screen shown before the system prompt
   java/com/financialcompass/sms/MpesaSms.java       sender filter, code parsing, work naming (pure Java)
   java/com/financialcompass/sms/SmsQueue.java       WorkManager enqueue, unique per transaction code
@@ -90,9 +91,7 @@ security          Keystore-backed credential storage
 
 ## Status
 
-Not built or installed on a device yet, and this repository contains no APK for the app.
-The two `.apk` files under `apps/web` are an unrelated Kotlin application
-(`com.app.soldjar`), so they are not the implementation target.
+The installable APK is `apps/web/public/ledger.apk` (`com.financialcompass`, built against the production API and served from the Apps page). It was installed and checked on a physical Android device.
 
 Implemented: build configuration, manifest, launcher icon (legacy + adaptive, built from the
 web logo), semantic light/dark palette, spacing and type scale, reusable card/button/field/pill

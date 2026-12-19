@@ -11,8 +11,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import dns from "node:dns";
 import { config } from "dotenv";
 import { neon } from "@neondatabase/serverless";
+
+// Avoid IPv6 ENETUNREACH on hosts without an IPv6 route (Neon is dual-stack).
+dns.setDefaultResultOrder("ipv4first");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, "..");

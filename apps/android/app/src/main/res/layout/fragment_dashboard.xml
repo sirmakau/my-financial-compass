@@ -89,6 +89,48 @@
                 android:text="@string/dashboard_no_accounts"
                 android:visibility="gone" />
 
+            <!-- M-Pesa SMS capture status -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/dashboard_capture_card"
+                style="@style/Widget.MyFinancialCompass.CardOutlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_gap">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TextAppearance.MyFinancialCompass.Eyebrow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/capture_card_title" />
+
+                    <TextView
+                        android:id="@+id/dashboard_capture_status"
+                        style="@style/TextAppearance.MyFinancialCompass.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_1" />
+
+                    <TextView
+                        android:id="@+id/dashboard_capture_detail"
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/dashboard_capture_action"
+                        style="@style/Widget.MyFinancialCompass.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_3" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Net worth -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.MyFinancialCompass.CardElevated"

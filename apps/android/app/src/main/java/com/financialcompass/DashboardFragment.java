@@ -44,6 +44,10 @@ public class DashboardFragment extends Fragment {
     private View mpesaCard;
     private TextView mpesaAvailable;
     private TextView mpesaMeta;
+
+    private TextView captureStatus;
+    private TextView captureDetail;
+    private MaterialButton captureAction;
     private TextView income;
     private TextView expenses;
     private TextView net;
@@ -82,6 +86,12 @@ public class DashboardFragment extends Fragment {
         net = view.findViewById(R.id.dashboard_net);
         recentContainer = view.findViewById(R.id.dashboard_recent_container);
         recentEmpty = view.findViewById(R.id.dashboard_recent_empty);
+
+        captureStatus = view.findViewById(R.id.dashboard_capture_status);
+        captureDetail = view.findViewById(R.id.dashboard_capture_detail);
+        captureAction = view.findViewById(R.id.dashboard_capture_action);
+        captureAction.setOnClickListener(v -> SmsCaptureCard.onActionPressed(this));
+        updateCaptureStatus();
 
         MaterialButton retry = view.findViewById(R.id.dashboard_retry);
         retry.setOnClickListener(v -> load());
@@ -187,6 +197,35 @@ public class DashboardFragment extends Fragment {
             amount.setTextColor(ContextCompat.getColor(requireContext(),
                     transaction.amount >= 0 ? R.color.colorInflow : R.color.colorOutflow));
             recentContainer.addView(row);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateCaptureStatus();
+    }
+
+    private void updateCaptureStatus() {
+        if (!isAdded()) return;
+        SmsCaptureCard.bind(requireContext(), captureStatus, captureDetail, captureAction);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (SmsCaptureCard.onActivityResult(this, requestCode, resultCode)) {
+            updateCaptureStatus();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != SmsCaptureCard.REQUEST_PERMISSIONS) return;
+        updateCaptureStatus();
+        if (SmsCaptureCard.isGranted(requireContext())) {
+            MpesaSmsSync.catchUpAsync(requireContext());
         }
     }
 }

@@ -71,9 +71,6 @@ public class MessagesFragment extends Fragment {
     private TextView captureDetail;
     private MaterialButton captureAction;
 
-    private static final int REQUEST_CAPTURE_CONSENT = 1003;
-    private static final int REQUEST_CAPTURE_PERMISSIONS = 1004;
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -106,7 +103,7 @@ public class MessagesFragment extends Fragment {
         captureStatus = view.findViewById(R.id.messages_capture_status);
         captureDetail = view.findViewById(R.id.messages_capture_detail);
         captureAction = view.findViewById(R.id.messages_capture_action);
-        captureAction.setOnClickListener(v -> onCaptureAction());
+        captureAction.setOnClickListener(v -> SmsCaptureCard.onActionPressed(this));
         updateCaptureStatus();
 
         MaterialButton retry = view.findViewById(R.id.messages_retry);
@@ -125,82 +122,32 @@ public class MessagesFragment extends Fragment {
     public void onResume() {
         super.onResume();
         updateCaptureStatus();
-        if (SmsConsent.isAllowed(requireContext()) && smsPermissionGranted(requireContext())) {
+        if (SmsConsent.isAllowed(requireContext()) && SmsCaptureCard.isGranted(requireContext())) {
             MpesaSmsSync.catchUpAsync(requireContext());
         }
     }
 
-    /** Shows whether M-Pesa SMS capture is on, and what is missing when it is not. */
     private void updateCaptureStatus() {
-        if (captureStatus == null || captureAction == null || !isAdded()) return;
-
-        Context context = requireContext();
-        boolean allowed = SmsConsent.isAllowed(context);
-        boolean granted = smsPermissionGranted(context);
-
-        if (allowed && granted) {
-            captureStatus.setText(R.string.capture_status_active);
-            captureStatus.setTextColor(ContextCompat.getColor(context, R.color.colorInflow));
-            captureDetail.setText(R.string.capture_status_active_detail);
-            captureAction.setVisibility(View.GONE);
-            return;
-        }
-
-        captureStatus.setTextColor(ContextCompat.getColor(context, R.color.colorMutedForeground));
-        captureAction.setVisibility(View.VISIBLE);
-
-        if (allowed) {
-            captureStatus.setText(R.string.capture_status_no_permission);
-            captureDetail.setText(R.string.capture_status_no_permission_detail);
-            captureAction.setText(R.string.capture_action_permission);
-        } else {
-            captureStatus.setText(R.string.capture_status_off);
-            captureDetail.setText(R.string.capture_status_off_detail);
-            captureAction.setText(R.string.capture_action_turn_on);
-        }
-    }
-
-    private void onCaptureAction() {
-        if (SmsConsent.isAllowed(requireContext())) {
-            requestSmsPermissions();
-        } else {
-            startActivityForResult(
-                    new Intent(requireContext(), SmsConsentActivity.class), REQUEST_CAPTURE_CONSENT);
-        }
-    }
-
-    private void requestSmsPermissions() {
-        ActivityCompat.requestPermissions(
-                requireActivity(),
-                new String[]{Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS},
-                REQUEST_CAPTURE_PERMISSIONS);
+        if (!isAdded()) return;
+        SmsCaptureCard.bind(requireContext(), captureStatus, captureDetail, captureAction);
     }
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_CAPTURE_CONSENT) return;
-        updateCaptureStatus();
-        if (resultCode == Activity.RESULT_OK) {
-            requestSmsPermissions();
+        if (SmsCaptureCard.onActivityResult(this, requestCode, resultCode)) {
+            updateCaptureStatus();
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQUEST_CAPTURE_PERMISSIONS) return;
+        if (requestCode != SmsCaptureCard.REQUEST_PERMISSIONS) return;
         updateCaptureStatus();
-        if (smsPermissionGranted(requireContext())) {
+        if (SmsCaptureCard.isGranted(requireContext())) {
             MpesaSmsSync.catchUpAsync(requireContext());
         }
-    }
-
-    private static boolean smsPermissionGranted(Context context) {
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS)
-                == PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
-                == PackageManager.PERMISSION_GRANTED;
     }
 
     private void load() {

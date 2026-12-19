@@ -28,8 +28,20 @@ export function createSmsInboxRouter(store: SmsInboxStore | null, authService: A
         throw new HttpError(400, "Message is required");
       }
       const sender = typeof req.body?.sender === "string" ? req.body.sender : null;
-      const id = await store.receiveByKey(token, body, sender);
-      res.status(201).json({ id });
+      const result = await store.receiveByKey(token, body, sender);
+
+      if (result.outcome === "unknown_key") {
+        throw new HttpError(401, "Invalid ledger key");
+      }
+
+      // A repeat of an M-Pesa transaction is a success for the sender: the
+      // message is already in the inbox, so the phone must stop retrying it.
+      if (result.outcome === "duplicate") {
+        res.status(200).json({ duplicate: true, id: result.id });
+        return;
+      }
+
+      res.status(201).json({ id: result.id });
     }),
   );
 

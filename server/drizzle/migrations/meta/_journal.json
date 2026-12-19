@@ -57,6 +57,13 @@
       "when": 1796911216121,
       "tag": "0007_categories_and_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0008_mpesa_code_dedupe",
+      "breakpoints": true
     }
   ]
 }

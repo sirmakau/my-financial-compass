@@ -17,6 +17,17 @@
     <string name="auth_create_account_action">Create account</string>
     <string name="auth_privacy_note">Your financial data is private and encrypted. Tokens are stored in the Android encrypted keystore.</string>
 
+    <!-- Email verification -->
+    <string name="verify_title">Enter your verification code</string>
+    <string name="verify_sent_to">We sent a 6-digit code to %1$s. It expires in 15 minutes.</string>
+    <string name="verify_sent_to_placeholder">We sent you a 6-digit code.</string>
+    <string name="verify_code">Code</string>
+    <string name="verify_action">Verify and continue</string>
+    <string name="verify_resend">Resend code</string>
+    <string name="verify_resend_sending">Sending…</string>
+    <string name="verify_resend_sent">A new code is on its way. Check your inbox and spam folder.</string>
+    <string name="verify_error_code">Enter the 6-digit code from the email.</string>
+
     <!-- Dashboard -->
     <string name="dashboard_title">Dashboard</string>
     <string name="dashboard_subtitle">Your financial picture at a glance</string>
@@ -41,6 +52,22 @@
     <string name="messages_no_inbox">No new messages.</string>
     <string name="messages_add_all">Add all</string>
     <string name="messages_dismiss">Dismiss</string>
+    <string name="sms_consent_title">Capture M-Pesa messages</string>
+    <string name="sms_consent_body">Ledger can read your M-Pesa SMS so transactions land in your inbox for review. Only messages from the MPESA sender are read — other messages, personal or otherwise, are ignored.</string>
+    <string name="sms_consent_limits">Accepted messages are sent to your own Ledger account on the server, where you review and approve them. Nothing is posted automatically, and you can decline and paste a message by hand instead.</string>
+    <string name="sms_consent_allow">Allow M-Pesa capture</string>
+    <string name="sms_consent_decline">Not now — paste messages instead</string>
+
+    <string name="capture_card_title">M-Pesa SMS capture</string>
+    <string name="capture_status_active">Capture is on</string>
+    <string name="capture_status_active_detail">New M-Pesa SMS are sent to your inbox automatically.</string>
+    <string name="capture_status_no_permission">SMS permission is off</string>
+    <string name="capture_status_no_permission_detail">Without SMS access, new M-Pesa messages are not picked up.</string>
+    <string name="capture_status_off">Capture is off</string>
+    <string name="capture_status_off_detail">Turn on M-Pesa SMS capture, or paste a message below.</string>
+    <string name="capture_action_permission">Allow SMS access</string>
+    <string name="capture_action_turn_on">Turn on capture</string>
+
     <string name="messages_paste_title">Raw M-Pesa SMS</string>
     <string name="messages_paste_hint">Paste M-Pesa messages here</string>
     <string name="messages_parse">Parse with AI</string>

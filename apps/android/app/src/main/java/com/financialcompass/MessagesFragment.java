@@ -1,6 +1,10 @@
 package com.financialcompass;
 
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -14,6 +18,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.financialcompass.data.AuthRepository;
@@ -61,6 +67,13 @@ public class MessagesFragment extends Fragment {
 
     private TextView keyView;
 
+    private TextView captureStatus;
+    private TextView captureDetail;
+    private MaterialButton captureAction;
+
+    private static final int REQUEST_CAPTURE_CONSENT = 1003;
+    private static final int REQUEST_CAPTURE_PERMISSIONS = 1004;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -90,6 +103,12 @@ public class MessagesFragment extends Fragment {
 
         keyView = view.findViewById(R.id.messages_key);
 
+        captureStatus = view.findViewById(R.id.messages_capture_status);
+        captureDetail = view.findViewById(R.id.messages_capture_detail);
+        captureAction = view.findViewById(R.id.messages_capture_action);
+        captureAction.setOnClickListener(v -> onCaptureAction());
+        updateCaptureStatus();
+
         MaterialButton retry = view.findViewById(R.id.messages_retry);
         retry.setOnClickListener(v -> load());
 
@@ -100,6 +119,88 @@ public class MessagesFragment extends Fragment {
         view.findViewById(R.id.messages_gen_key).setOnClickListener(v -> generateKey());
 
         load();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateCaptureStatus();
+        if (SmsConsent.isAllowed(requireContext()) && smsPermissionGranted(requireContext())) {
+            MpesaSmsSync.catchUpAsync(requireContext());
+        }
+    }
+
+    /** Shows whether M-Pesa SMS capture is on, and what is missing when it is not. */
+    private void updateCaptureStatus() {
+        if (captureStatus == null || captureAction == null || !isAdded()) return;
+
+        Context context = requireContext();
+        boolean allowed = SmsConsent.isAllowed(context);
+        boolean granted = smsPermissionGranted(context);
+
+        if (allowed && granted) {
+            captureStatus.setText(R.string.capture_status_active);
+            captureStatus.setTextColor(ContextCompat.getColor(context, R.color.colorInflow));
+            captureDetail.setText(R.string.capture_status_active_detail);
+            captureAction.setVisibility(View.GONE);
+            return;
+        }
+
+        captureStatus.setTextColor(ContextCompat.getColor(context, R.color.colorMutedForeground));
+        captureAction.setVisibility(View.VISIBLE);
+
+        if (allowed) {
+            captureStatus.setText(R.string.capture_status_no_permission);
+            captureDetail.setText(R.string.capture_status_no_permission_detail);
+            captureAction.setText(R.string.capture_action_permission);
+        } else {
+            captureStatus.setText(R.string.capture_status_off);
+            captureDetail.setText(R.string.capture_status_off_detail);
+            captureAction.setText(R.string.capture_action_turn_on);
+        }
+    }
+
+    private void onCaptureAction() {
+        if (SmsConsent.isAllowed(requireContext())) {
+            requestSmsPermissions();
+        } else {
+            startActivityForResult(
+                    new Intent(requireContext(), SmsConsentActivity.class), REQUEST_CAPTURE_CONSENT);
+        }
+    }
+
+    private void requestSmsPermissions() {
+        ActivityCompat.requestPermissions(
+                requireActivity(),
+                new String[]{Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS},
+                REQUEST_CAPTURE_PERMISSIONS);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_CAPTURE_CONSENT) return;
+        updateCaptureStatus();
+        if (resultCode == Activity.RESULT_OK) {
+            requestSmsPermissions();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_CAPTURE_PERMISSIONS) return;
+        updateCaptureStatus();
+        if (smsPermissionGranted(requireContext())) {
+            MpesaSmsSync.catchUpAsync(requireContext());
+        }
+    }
+
+    private static boolean smsPermissionGranted(Context context) {
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS)
+                == PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private void load() {

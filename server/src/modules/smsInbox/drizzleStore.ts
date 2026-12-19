@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { smsInbox, smsWebhookKeys } from "../../db/schema.js";
+import { extractMpesaCode } from "../mpesa/code.js";
 import type { SmsInboxStore } from "./service.js";
 
 export function createDrizzleSmsInboxStore(db: NeonHttpDatabase): SmsInboxStore {
@@ -66,18 +67,32 @@ export function createDrizzleSmsInboxStore(db: NeonHttpDatabase): SmsInboxStore 
         .from(smsWebhookKeys)
         .where(eq(smsWebhookKeys.token, token))
         .limit(1);
-      if (!key) return null;
+      if (!key) return { outcome: "unknown_key", id: null };
 
-      try {
-        const [row] = await db
-          .insert(smsInbox)
-          .values({ userId: key.userId, body, sender })
-          .returning({ id: smsInbox.id });
-        return row?.id ?? null;
-      } catch {
-        // Duplicate (user_id, md5(body)) — treat as already received.
-        return null;
+      const mpesaCode = extractMpesaCode(body);
+
+      // Two unique constraints can reject this insert: (user_id, mpesa_code) for
+      // the same M-Pesa transaction, and the older (user_id, md5(body)) index for
+      // an identical message. Either way the row is already stored, so an empty
+      // RETURNING means "duplicate", not "failure".
+      const [row] = await db
+        .insert(smsInbox)
+        .values({ userId: key.userId, body, sender, mpesaCode })
+        .onConflictDoNothing()
+        .returning({ id: smsInbox.id });
+
+      if (row) return { outcome: "created", id: row.id };
+
+      if (mpesaCode) {
+        const [existing] = await db
+          .select({ id: smsInbox.id })
+          .from(smsInbox)
+          .where(and(eq(smsInbox.userId, key.userId), eq(smsInbox.mpesaCode, mpesaCode)))
+          .limit(1);
+        return { outcome: "duplicate", id: existing?.id ?? null };
       }
+
+      return { outcome: "duplicate", id: null };
     },
   };
 }

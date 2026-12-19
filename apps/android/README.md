@@ -1,6 +1,6 @@
 # Android client (Java + XML)
 
-Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API, and M-Pesa SMS and notification capture forward to the inbox webhook; local storage, sync queues and charts do not exist yet.
+Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API. M-Pesa capture is **SMS only** and forwards to the inbox webhook through WorkManager; notifications are not read, and local storage and charts do not exist yet.
 
 The visual reference is the **mobile** layout of the web app (`apps/web/src/components/AppLayout.tsx` and the pages). `docs/ANDROID_DESIGN_AUDIT.md` records the extracted tokens, the web-to-Android screen map and the remaining gaps.
 
@@ -30,11 +30,14 @@ app/src/main/
   java/com/financialcompass/AccountsFragment.java   live accounts list + new account
   java/com/financialcompass/data/                   OkHttp client, auth + finance repositories,
                                                     encrypted token store
-  java/com/financialcompass/MpesaSmsReceiver.java   SMS_RECEIVED broadcast capture
-  java/com/financialcompass/MpesaSmsService.java    foreground SMS inbox watcher
-  java/com/financialcompass/MpesaSmsSync.java       SMS inbox scan + ledger key
-  java/com/financialcompass/MpesaNotificationListener.java
-                                                    M-Pesa app / SIM toolkit notifications
+  java/com/financialcompass/MpesaSmsReceiver.java   SMS_RECEIVED capture, MPESA sender only
+  java/com/financialcompass/MpesaSmsSync.java       catch-up inbox scan (first launch + every open)
+  java/com/financialcompass/SmsConsentActivity.java consent screen shown before the system prompt
+  java/com/financialcompass/sms/MpesaSms.java       sender filter, code parsing, work naming (pure Java)
+  java/com/financialcompass/sms/SmsQueue.java       WorkManager enqueue, unique per transaction code
+  java/com/financialcompass/sms/MpesaSmsWorker.java webhook delivery, network constraint + backoff
+  java/com/financialcompass/sms/LedgerKey.java      ledger-key resolution for background work
+  app/src/test/java/com/financialcompass/sms/       JVM unit tests for the parsing rules
   java/com/financialcompass/model/                  API response models
   res/layout/activity_main.xml  shell: top bar, content, bottom navigation
   res/layout/fragment_dashboard.xml
@@ -71,9 +74,8 @@ data/remote       Retrofit/OkHttp API client
 data/repository   Repositories
 domain            Models and business rules mirroring the server
 ui                Activities, fragments, adapters
-sms               SMS import
-notifications     MpesaNotificationListener and filtering
-sync              WorkManager queue
+sms               capture, filtering and WorkManager delivery
+sync              catch-up scanning on app open
 security          Keystore-backed credential storage
 ```
 
@@ -81,9 +83,10 @@ security          Keystore-backed credential storage
 
 - Java only; no Kotlin, Jetpack Compose, React Native, Capacitor, Ionic, or WebView app shell.
 - XML layouts with AndroidX and Material Components.
-- All financial authority stays on the Express backend.
-- Notification monitoring requires explicit user consent (the system notification-access grant)
-  and only reads the selected M-Pesa packages.
+- All financial authority stays on the Express backend; the client parses nothing financial.
+- SMS is the only M-Pesa capture source. Only messages from the `MPESA` sender are read, and the
+  in-app consent screen is shown before the system permission prompt.
+- Message text, phone numbers, balances and the ledger key are never logged.
 
 ## Status
 

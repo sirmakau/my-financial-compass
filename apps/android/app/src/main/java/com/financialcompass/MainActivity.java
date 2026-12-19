@@ -27,6 +27,8 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
 
     private static final String STATE_SELECTED_INDEX = "selected_index";
+    private static final int REQUEST_SMS_CONSENT = 1002;
+    private static final int REQUEST_SMS_PERMISSIONS = 1001;
 
     private static final int[] NAV_ICONS = {
             R.drawable.ic_nav_dashboard,
@@ -55,33 +57,13 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
 
-        List<String> needed = new ArrayList<>();
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECEIVE_SMS)
-                != PackageManager.PERMISSION_GRANTED) {
-            needed.add(android.Manifest.permission.RECEIVE_SMS);
-        }
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_SMS)
-                != PackageManager.PERMISSION_GRANTED) {
-            needed.add(android.Manifest.permission.READ_SMS);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            needed.add(android.Manifest.permission.POST_NOTIFICATIONS);
-        }
-        if (!needed.isEmpty()) {
-            ActivityCompat.requestPermissions(this,
-                    needed.toArray(new String[0]), 1001);
-        }
-
-        // Start the background SMS sync service once we have SMS read access.
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_SMS)
-                == PackageManager.PERMISSION_GRANTED) {
-            try {
-                startForegroundService(new Intent(this, MpesaSmsService.class));
-            } catch (Exception e) {
-                android.util.Log.e("MainActivity", "Failed to start SMS sync service", e);
-            }
+        // Consent comes first, then the system prompt, then catch-up. Declining
+        // leaves the app fully usable with manual paste.
+        if (!SmsConsent.isDecided(this)) {
+            startActivityForResult(new Intent(this, SmsConsentActivity.class), REQUEST_SMS_CONSENT);
+        } else if (SmsConsent.isAllowed(this)) {
+            requestSmsPermissionsIfNeeded();
+            MpesaSmsSync.catchUpAsync(this);
         }
 
         buildBottomNavigation();
@@ -147,6 +129,50 @@ public class MainActivity extends AppCompatActivity {
     private void applySelectedState(int index) {
         for (int i = 0; i < navItems.size(); i++) {
             navItems.get(i).setSelected(i == index);
+        }
+    }
+
+    private void requestSmsPermissionsIfNeeded() {
+        List<String> needed = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECEIVE_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(android.Manifest.permission.RECEIVE_SMS);
+        }
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(android.Manifest.permission.READ_SMS);
+        }
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQUEST_SMS_PERMISSIONS);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SMS_CONSENT && resultCode == RESULT_OK) {
+            requestSmsPermissionsIfNeeded();
+            MpesaSmsSync.catchUpAsync(this);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_SMS_PERMISSIONS) {
+            // The user may have declined in the system dialog; capture is simply
+            // inactive and manual paste remains available.
+            MpesaSmsSync.catchUpAsync(this);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Catch up on every app open so messages received while the broadcast
+        // was unavailable still reach the inbox.
+        if (SmsConsent.isAllowed(this)) {
+            MpesaSmsSync.catchUpAsync(this);
         }
     }
 

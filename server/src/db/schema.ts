@@ -127,8 +127,13 @@ export const smsInbox = pgTable(
     body: text("body").notNull(),
     sender: text("sender"),
     status: text("status").notNull().default("pending"),
+    // M-Pesa transaction code parsed from the body; null when the message is not
+    // recognisable. (user_id, mpesa_code) is unique, so a repeat is a no-op.
+    mpesaCode: text("mpesa_code"),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
     processedAt: timestamp("processed_at", { withTimezone: true }),
+    // Set on rows that arrived more than once before the code was enforced.
+    duplicateOf: uuid("duplicate_of"),
   },
   (table) => [
     index("sms_inbox_user_id_idx").on(table.userId),

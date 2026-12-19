@@ -60,7 +60,9 @@ export function createSmsInboxRouter(store: SmsInboxStore | null, authService: A
     requireAuth(authService),
     asyncHandler(async (_req, res) => {
       const auth = res.locals.auth as AuthContext;
-      const token = await store.getKey(auth.userId);
+      // Create on first use: a null token is not a usable answer for the phone,
+      // and "Remember to also create one" is a trap for every caller.
+      const token = (await store.getKey(auth.userId)) ?? (await store.createKey(auth.userId));
       res.status(200).json({ token });
     }),
   );

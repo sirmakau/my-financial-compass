@@ -24,7 +24,7 @@ public final class LedgerKey {
     public static String ensure(Context context) throws IOException {
         TokenStore store = new TokenStore(context);
         String key = store.smsKey();
-        if (key != null && !key.isEmpty()) {
+        if (isUsable(key)) {
             return key;
         }
 
@@ -35,19 +35,38 @@ public final class LedgerKey {
 
         ApiClient.Result existing = ApiClient.get("/api/v1/sms-inbox/key", access);
         if (existing.isSuccessful() && existing.json != null) {
-            key = existing.json.optString("token", null);
+            key = readToken(existing.json);
         }
 
-        if (key == null || key.isEmpty()) {
+        if (key == null) {
             ApiClient.Result created = ApiClient.post("/api/v1/sms-inbox/key", new JSONObject(), access);
             if (created.isSuccessful() && created.json != null) {
-                key = created.json.optString("token", null);
+                key = readToken(created.json);
             }
         }
 
-        if (key != null && !key.isEmpty()) {
+        if (isUsable(key)) {
             store.saveSmsKey(key);
+            return key;
         }
-        return key;
+        return null;
+    }
+
+    private static boolean isUsable(String key) {
+        if (key == null) return false;
+        String trimmed = key.trim();
+        return !trimmed.isEmpty() && !"null".equals(trimmed);
+    }
+
+    /**
+     * Reads the token, treating a JSON null as "no key". Android's JSONObject
+     * turns a JSON null into the four-character string "null", which would be
+     * sent as a real key and rejected with 401.
+     */
+    private static String readToken(JSONObject json) {
+        if (json.isNull("token")) return null;
+        String token = json.optString("token", "").trim();
+        if (token.isEmpty() || "null".equals(token)) return null;
+        return token;
     }
 }

@@ -37,22 +37,35 @@ public final class AuthRepository {
         return store.email();
     }
 
-    public void signIn(String email, String password, ResultCallback<Void> callback) {
+    /**
+     * Auth outcomes. Registration (and an unverified sign-in) can come back as
+     * "check your email", which the screens route to the code entry page.
+     */
+    public interface AuthCallback {
+        void onSuccess();
+
+        void onVerificationRequired(String email);
+
+        void onError(String message);
+    }
+
+    public void signIn(String email, String password, AuthCallback callback) {
         submit("login", email, password, callback);
     }
 
-    public void register(String email, String password, ResultCallback<Void> callback) {
+    public void register(String email, String password, AuthCallback callback) {
         submit("register", email, password, callback);
     }
 
-    private void submit(String action, String email, String password, ResultCallback<Void> callback) {
+    /** Confirms the emailed 6-digit code and stores the session on success. */
+    public void verifyEmail(String email, String code, ResultCallback<Void> callback) {
         EXECUTOR.execute(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("email", email.trim())
-                        .put("password", password)
+                        .put("code", code.trim())
                         .put("device", device());
-                ApiClient.Result result = ApiClient.post("/api/v1/auth/" + action, body);
+                ApiClient.Result result = ApiClient.post("/api/v1/auth/verify-email", body);
                 if (!result.isSuccessful()) {
                     deliverError(callback, result.errorMessage);
                     return;
@@ -63,6 +76,59 @@ public final class AuthRepository {
                 deliverError(callback, ApiClient.networkError(e));
             } catch (JSONException e) {
                 deliverError(callback, "The server returned an unexpected response.");
+            }
+        });
+    }
+
+    public void resendVerification(String email, ResultCallback<Void> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                ApiClient.Result result = ApiClient.post("/api/v1/auth/resend-verification",
+                        new JSONObject().put("email", email.trim()));
+                if (!result.isSuccessful()) {
+                    deliverError(callback, result.errorMessage);
+                    return;
+                }
+                MAIN.post(() -> callback.onSuccess(null));
+            } catch (IOException e) {
+                deliverError(callback, ApiClient.networkError(e));
+            } catch (JSONException e) {
+                deliverError(callback, "The server returned an unexpected response.");
+            }
+        });
+    }
+
+    private void submit(String action, String email, String password, AuthCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("email", email.trim())
+                        .put("password", password)
+                        .put("device", device());
+                ApiClient.Result result = ApiClient.post("/api/v1/auth/" + action, body);
+
+                if (result.status == 202
+                        || (result.json != null && result.json.optBoolean("verificationRequired"))) {
+                    MAIN.post(() -> callback.onVerificationRequired(email.trim()));
+                    return;
+                }
+                if (!result.isSuccessful()) {
+                    boolean unverified = result.status == 403
+                            && result.errorMessage != null
+                            && result.errorMessage.toLowerCase().contains("not verified");
+                    if (unverified) {
+                        MAIN.post(() -> callback.onVerificationRequired(email.trim()));
+                    } else {
+                        MAIN.post(() -> callback.onError(result.errorMessage));
+                    }
+                    return;
+                }
+                persist(result.json);
+                MAIN.post(callback::onSuccess);
+            } catch (IOException e) {
+                MAIN.post(() -> callback.onError(ApiClient.networkError(e)));
+            } catch (JSONException e) {
+                MAIN.post(() -> callback.onError("The server returned an unexpected response."));
             }
         });
     }

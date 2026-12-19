@@ -38,7 +38,7 @@ After signing in, the main application is available at `/app`:
 
 ## Architecture
 
-The repository is split into two workspace packages: `apps/web` (the Vite React SPA) and `server` (an Express + Drizzle API on Neon). Both the web app and the Android client use the same API: the browser holds the JWT pair issued by `/api/v1/auth`, and the server owns `/api/v1`, `/health`, and serves the built SPA from `apps/web/dist` when one exists. The `supabase/` folder is legacy and no longer used by either client.
+The repository is split into two workspace packages: `apps/web` (the Vite React SPA) and `server` (an Express + Drizzle API on Neon). Both the web app and the Android client use the same API: the browser holds the JWT pair issued by `/api/v1/auth`, and the server owns `/api/v1`, `/health`, and serves the built SPA from `apps/web/dist` when one exists. The Supabase client, edge functions and migrations have been removed; Neon is the only database.
 
 ```text
 ┌────────────────────────────── Browser (React SPA) ──────────────────────────────┐
@@ -195,7 +195,9 @@ RESEND_API_KEY=...
 RESEND_FROM_EMAIL=no-reply@your-domain.com
 ```
 
-When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are set, signup requires the emailed 6-digit code and unverified accounts cannot sign in. Leave them empty for local work and new accounts are confirmed immediately. The web app reads the API base from `VITE_API_URL` (default `http://localhost:3001/api/v1`); only `VITE_`-prefixed variables are exposed to the browser.
+When `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are set, signup requires the emailed 6-digit code and unverified accounts cannot sign in. Leave them empty for local work and new accounts are confirmed immediately.
+
+`RESEND_FROM_EMAIL` must use a domain verified in Resend with its SPF/DKIM records — Resend rejects unverified senders such as `@gmail.com` with a 403 and the signup fails. Until a domain is verified, the sandbox sender `"Ledger <onboarding@resend.dev>"` works but only delivers to the Resend account owner's own address. The web app reads the API base from `VITE_API_URL` (default `http://localhost:3001/api/v1`); only `VITE_`-prefixed variables are exposed to the browser.
 
 The server loads the root `.env` on startup, and the webhook URL shown on the Messages page is `${VITE_API_URL}/sms-inbox/webhook`.
 
@@ -268,7 +270,6 @@ server/               Express API
   drizzle/            Drizzle schema and migrations
   drizzle.config.ts   Drizzle Kit configuration
 docs/                 Audit, architecture, migration plan, and implementation progress
-supabase/             Legacy Supabase migrations and edge functions (unused)
 ```
 
 The root `package.json` defines npm workspaces for `apps/web` and `server`. The central accounting helpers are in [`apps/web/src/lib/finance.ts`](./apps/web/src/lib/finance.ts), with Fuliza parsing in [`apps/web/src/lib/fuliza.ts`](./apps/web/src/lib/fuliza.ts). Regression tests live in `apps/web/src/lib/finance.test.ts` and `apps/web/src/lib/fuliza.test.ts`.
@@ -306,7 +307,6 @@ npm test -- src/lib/fuliza.test.ts
 
 - [`server/drizzle/migrations`](./server/drizzle/migrations) - the authoritative schema for Neon: accounts, transactions, categories, account snapshots, SMS inbox and webhook keys, users/sessions/devices, and the email-verification columns.
 - [`server/src/db/schema.ts`](./server/src/db/schema.ts) - the Drizzle schema those migrations are generated from. Apply pending SQL with `npm run db:migrate -w @mfc/server`.
-- [`supabase/migrations`](./supabase/migrations) - legacy Supabase schema, kept for reference and historical data export only.
 
 Authorization is enforced by `requireAuth` on every `/api/v1` route, which scopes all rows to the JWT's `userId`; there is no RLS layer any more.
 

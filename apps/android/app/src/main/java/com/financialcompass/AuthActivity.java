@@ -11,7 +11,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.financialcompass.data.AuthRepository;
-import com.financialcompass.data.ResultCallback;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
@@ -111,10 +110,16 @@ public class AuthActivity extends AppCompatActivity {
         }
 
         setLoading(true);
-        ResultCallback<Void> callback = new ResultCallback<Void>() {
+        AuthRepository.AuthCallback callback = new AuthRepository.AuthCallback() {
             @Override
-            public void onSuccess(Void value) {
+            public void onSuccess() {
                 openApp();
+            }
+
+            @Override
+            public void onVerificationRequired(String address) {
+                setLoading(false);
+                openVerification(address);
             }
 
             @Override
@@ -147,6 +152,12 @@ public class AuthActivity extends AppCompatActivity {
     private void clearError() {
         errorText.setText("");
         errorText.setVisibility(View.GONE);
+    }
+
+    private void openVerification(String address) {
+        Intent intent = new Intent(this, VerifyEmailActivity.class);
+        intent.putExtra(VerifyEmailActivity.EXTRA_EMAIL, address);
+        startActivity(intent);
     }
 
     private void openApp() {

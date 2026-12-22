@@ -29,7 +29,7 @@ export function createApp(): Express {
   );
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
+      origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/+$/, "")),
       credentials: true,
     }),
   );

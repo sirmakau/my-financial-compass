@@ -4,7 +4,14 @@
  * Android app.
  */
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
+const isLocalHost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+const DEFAULT_API_BASE_URL = isLocalHost
+  ? "http://localhost:3001/api/v1"
+  : "https://my-financial-compass.onrender.com/api/v1";
+
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? DEFAULT_API_BASE_URL).replace(/\/$/, "");
 const BASE_URL = API_BASE_URL;
 
 const ACCESS_KEY = "mfc.accessToken";

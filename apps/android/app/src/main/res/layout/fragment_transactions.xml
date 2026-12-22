@@ -29,6 +29,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_1" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/transactions_new"
+            style="@style/Widget.MyFinancialCompass.Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_3"
+            android:text="@string/transactions_new" />
+
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.MyFinancialCompass.Card"
             android:layout_width="match_parent"

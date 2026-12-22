@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * App shell: 56dp top bar, scrolling content, and the same seven-destination, horizontally
- * scrollable bottom navigation as the web app's mobile layout.
+ * App shell: 56dp top bar, scrolling content, and a horizontally scrollable bottom
+ * navigation with the six destinations the Android app supports.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -37,7 +37,6 @@ public class MainActivity extends AppCompatActivity {
             R.drawable.ic_nav_inbox,
             R.drawable.ic_nav_reports,
             R.drawable.ic_nav_food,
-            R.drawable.ic_nav_docs,
     };
 
     private final List<View> navItems = new ArrayList<>();
@@ -67,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         buildBottomNavigation();
+        findViewById(R.id.main_sign_out).setOnClickListener(v -> signOut());
 
         if (savedInstanceState == null) {
             selectDestination(0, true);
@@ -124,6 +124,15 @@ public class MainActivity extends AppCompatActivity {
                 .beginTransaction()
                 .replace(R.id.content_container, fragment)
                 .commit();
+    }
+
+    /** Clears the local session and returns to the sign-in screen. */
+    private void signOut() {
+        new AuthRepository(this).signOut();
+        Intent intent = new Intent(this, AuthActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void applySelectedState(int index) {

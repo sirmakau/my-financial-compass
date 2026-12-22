@@ -17,7 +17,16 @@ cd apps/android
 gradle :app:assembleDebug -PMFC_API_BASE_URL=https://my-financial-compass.onrender.com
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Copy it to `apps/web/public/ledger.apk` to serve it from the Apps page. Android Studio users can open the `apps/android` folder directly; the Gradle wrapper is not committed, so use the Studio-bundled Gradle or install Gradle locally.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Copy it to `apps/web/public/ledger.apk` to serve it from the Apps page.
+
+To publish a new version:
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle`.
+2. Build the APK with the command above.
+3. Copy it to `apps/web/public/apk/ledger-<version>.apk` and to `apps/web/public/ledger.apk`.
+4. Add a release entry at the top of `apps/web/src/content/apkReleases.ts` with the date, size, SHA-256, and notes.
+
+Android Studio users can open the `apps/android` folder directly; the Gradle wrapper is not committed, so use the Studio-bundled Gradle or install Gradle locally.
 
 ## Structure
 
@@ -96,7 +105,7 @@ The installable APK is `apps/web/public/ledger.apk` (`com.financialcompass`, bui
 Implemented: build configuration, manifest, launcher icon (legacy + adaptive, built from the
 web logo), semantic light/dark palette, spacing and type scale, reusable card/button/field/pill
 styles, Material 3 theme, bundled Inter / Space Grotesk / JetBrains Mono (Latin subset at the
-weights the web app uses), app shell with the 56dp top bar and the scrollable seven-destination
+weights the web app uses), app shell with the 56dp top bar and the scrollable six-destination
 bottom navigation, sign-in/registration against `/api/v1/auth`, encrypted token storage, the
 live dashboard (`/api/v1/dashboard/summary`) with loading/empty/error states, and the accounts
 list with a new-account dialog (`GET`/`POST /api/v1/accounts`).

@@ -2,6 +2,12 @@ import { ArrowDownToLine, ArrowRight, BookOpen, Smartphone, Wallet } from "lucid
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import {
+  apkReleases,
+  formatApkBuiltAt,
+  formatApkSize,
+  latestApkRelease,
+} from "@/content/apkReleases";
 
 const Apps = () => (
   <div className="min-h-screen bg-background">
@@ -18,6 +24,52 @@ const Apps = () => (
         >
           <ArrowDownToLine className="h-4 w-4" /> Download Ledger for Android
         </a>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Version {latestApkRelease.version} · {formatApkSize(latestApkRelease.sizeBytes)} · {formatApkBuiltAt(latestApkRelease.builtAt)}
+        </p>
+        <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+          {latestApkRelease.notes.map((note) => (
+            <li key={note} className="flex gap-2">
+              <span className="text-primary">•</span>
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="font-display text-2xl font-semibold">APK versions</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Every published build stays available here. The newest is also at /ledger.apk.
+        </p>
+        <div className="mt-5 space-y-3">
+          {apkReleases.map((release, index) => (
+            <Card key={release.version} className="border-border/60 p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-figure text-base font-semibold">v{release.version}</span>
+                  {index === 0 && (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">Latest</span>
+                  )}
+                </div>
+                <a
+                  href={release.href}
+                  download={`ledger-${release.version}.apk`}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                >
+                  <ArrowDownToLine className="h-4 w-4" /> Download
+                </a>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Build {release.versionCode} · {formatApkBuiltAt(release.builtAt)} · {formatApkSize(release.sizeBytes)}
+              </p>
+              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                {release.notes.map((note) => (
+                  <li key={note}>• {note}</li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
       </section>
       <section className="grid gap-5 md:grid-cols-3">
         {[

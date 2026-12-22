@@ -402,6 +402,160 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Cash flow chart -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MyFinancialCompass.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/grid_gap">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/TextAppearance.MyFinancialCompass.CardTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/dashboard_cash_flow" />
+
+                            <TextView
+                                style="@style/TextAppearance.MyFinancialCompass.Meta"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/dashboard_last_30_days" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/cashflow_mode_all"
+                            style="@style/Widget.MyFinancialCompass.Pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="@dimen/spacing_2"
+                            android:paddingTop="@dimen/spacing_1"
+                            android:paddingEnd="@dimen/spacing_2"
+                            android:paddingBottom="@dimen/spacing_1"
+                            android:text="@string/dashboard_mode_all" />
+
+                        <TextView
+                            android:id="@+id/cashflow_mode_in"
+                            style="@style/Widget.MyFinancialCompass.Pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_1"
+                            android:paddingStart="@dimen/spacing_2"
+                            android:paddingTop="@dimen/spacing_1"
+                            android:paddingEnd="@dimen/spacing_2"
+                            android:paddingBottom="@dimen/spacing_1"
+                            android:text="@string/dashboard_mode_in" />
+
+                        <TextView
+                            android:id="@+id/cashflow_mode_out"
+                            style="@style/Widget.MyFinancialCompass.Pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_1"
+                            android:paddingStart="@dimen/spacing_2"
+                            android:paddingTop="@dimen/spacing_1"
+                            android:paddingEnd="@dimen/spacing_2"
+                            android:paddingBottom="@dimen/spacing_1"
+                            android:text="@string/dashboard_mode_out" />
+
+                        <TextView
+                            android:id="@+id/cashflow_mode_net"
+                            style="@style/Widget.MyFinancialCompass.Pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_1"
+                            android:paddingStart="@dimen/spacing_2"
+                            android:paddingTop="@dimen/spacing_1"
+                            android:paddingEnd="@dimen/spacing_2"
+                            android:paddingBottom="@dimen/spacing_1"
+                            android:text="@string/dashboard_mode_net" />
+                    </LinearLayout>
+
+                    <com.financialcompass.CashFlowChartView
+                        android:id="@+id/dashboard_cash_flow_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="@dimen/spacing_3" />
+
+                    <TextView
+                        android:id="@+id/dashboard_cash_flow_empty"
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/spacing_10"
+                        android:paddingBottom="@dimen/spacing_10"
+                        android:text="@string/dashboard_no_cash_flow"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Top spending categories chart -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MyFinancialCompass.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_3">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TextAppearance.MyFinancialCompass.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/dashboard_top_spending" />
+
+                    <TextView
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/dashboard_all_time" />
+
+                    <com.financialcompass.PieChartView
+                        android:id="@+id/dashboard_spending_pie"
+                        android:layout_width="match_parent"
+                        android:layout_height="200dp"
+                        android:layout_marginTop="@dimen/spacing_3" />
+
+                    <TextView
+                        android:id="@+id/dashboard_spending_empty"
+                        style="@style/TextAppearance.MyFinancialCompass.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/spacing_10"
+                        android:paddingBottom="@dimen/spacing_10"
+                        android:text="@string/dashboard_no_spending"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/dashboard_spending_legend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_3"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Recent transactions -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.MyFinancialCompass.Card"

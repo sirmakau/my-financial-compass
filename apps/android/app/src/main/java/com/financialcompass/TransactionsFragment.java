@@ -1,5 +1,7 @@
 package com.financialcompass;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -31,11 +33,21 @@ import com.financialcompass.model.Transaction;
 import com.financialcompass.model.TransactionsPage;
 import com.financialcompass.util.MoneyFormat;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Transactions list backed by GET /api/v1/transactions. Search, account,
@@ -46,6 +58,7 @@ public class TransactionsFragment extends Fragment {
 
     private static final int PAGE_SIZE = 25;
     private static final long SEARCH_DEBOUNCE_MS = 350L;
+    private static final double MAX_AMOUNT = 1_000_000_000d;
 
     private AuthRepository auth;
     private FinanceRepository finance;
@@ -65,6 +78,7 @@ public class TransactionsFragment extends Fragment {
     private MaterialAutoCompleteTextView accountFilter;
     private MaterialAutoCompleteTextView categoryFilter;
     private MaterialAutoCompleteTextView directionFilter;
+    private MaterialButton newButton;
 
     private ArrayAdapter<String> accountAdapter;
     private ArrayAdapter<String> categoryAdapter;
@@ -114,6 +128,8 @@ public class TransactionsFragment extends Fragment {
         accountFilter = view.findViewById(R.id.transactions_account_filter);
         categoryFilter = view.findViewById(R.id.transactions_category_filter);
         directionFilter = view.findViewById(R.id.transactions_direction_filter);
+        newButton = view.findViewById(R.id.transactions_new);
+        newButton.setOnClickListener(v -> showTransactionDialog(null));
 
         subtitle.setText(getString(R.string.transactions_subtitle, 0, 0));
 
@@ -379,6 +395,15 @@ public class TransactionsFragment extends Fragment {
             amount.setTextColor(ContextCompat.getColor(requireContext(),
                     transaction.amount >= 0 ? R.color.colorInflow : R.color.colorOutflow));
 
+            MaterialButton doneButton = row.findViewById(R.id.transaction_done);
+            doneButton.setVisibility("pending".equals(transaction.status)
+                    ? View.VISIBLE : View.GONE);
+            doneButton.setOnClickListener(v -> confirmMarkDone(transaction));
+            row.findViewById(R.id.transaction_edit)
+                    .setOnClickListener(v -> showTransactionDialog(transaction));
+            row.findViewById(R.id.transaction_delete)
+                    .setOnClickListener(v -> confirmDelete(transaction));
+
             container.addView(row);
         }
 
@@ -431,7 +456,12 @@ public class TransactionsFragment extends Fragment {
                     if (next == null ? transaction.categoryId == null : next.equals(transaction.categoryId)) {
                         return;
                     }
-                    finance.updateTransactionCategory(transaction.id, next,
+                    JSONObject patch = new JSONObject();
+                    try {
+                        patch.put("categoryId", next == null ? JSONObject.NULL : next);
+                    } catch (JSONException ignored) {
+                    }
+                    finance.updateTransaction(transaction.id, patch,
                             new ResultCallback<Boolean>() {
                                 @Override
                                 public void onSuccess(Boolean ok) {
@@ -448,6 +478,321 @@ public class TransactionsFragment extends Fragment {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void confirmMarkDone(Transaction transaction) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.transactions_done_title)
+                .setMessage(R.string.transactions_done_message)
+                .setNegativeButton(R.string.transaction_form_cancel, null)
+                .setPositiveButton(R.string.transactions_done, (dialog, which) -> {
+                    JSONObject patch = new JSONObject();
+                    try {
+                        patch.put("status", "completed");
+                    } catch (JSONException ignored) {
+                    }
+                    finance.updateTransaction(transaction.id, patch,
+                            new ResultCallback<Boolean>() {
+                                @Override
+                                public void onSuccess(Boolean ok) {
+                                    if (!isAdded() || getView() == null) return;
+                                    Toast.makeText(requireContext(),
+                                            R.string.transaction_marked_done, Toast.LENGTH_SHORT).show();
+                                    loadTransactions();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    if (!isAdded()) return;
+                                    Toast.makeText(requireContext(), message,
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                })
+                .show();
+    }
+
+    private void confirmDelete(Transaction transaction) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.transactions_delete_title)
+                .setMessage(R.string.transactions_delete_message)
+                .setNegativeButton(R.string.transaction_form_cancel, null)
+                .setPositiveButton(R.string.transactions_delete, (dialog, which) ->
+                        finance.deleteTransaction(transaction.id, new ResultCallback<Boolean>() {
+                            @Override
+                            public void onSuccess(Boolean ok) {
+                                if (!isAdded() || getView() == null) return;
+                                Toast.makeText(requireContext(),
+                                        R.string.transaction_deleted, Toast.LENGTH_SHORT).show();
+                                loadTransactions();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), message,
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .show();
+    }
+
+    /** Opens the add form when existing is null, or the edit form for one transaction. */
+    private void showTransactionDialog(@Nullable Transaction existing) {
+        if (!isAdded()) return;
+        if (filterAccounts.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.transaction_form_no_accounts,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final boolean editing = existing != null;
+        View form = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_transaction_form, null, false);
+
+        MaterialAutoCompleteTextView directionField =
+                form.findViewById(R.id.transaction_form_direction);
+        TextInputLayout amountLayout = form.findViewById(R.id.transaction_form_amount_layout);
+        TextInputEditText amountField = form.findViewById(R.id.transaction_form_amount);
+        TextInputLayout accountLayout = form.findViewById(R.id.transaction_form_account_layout);
+        MaterialAutoCompleteTextView accountField = form.findViewById(R.id.transaction_form_account);
+        MaterialAutoCompleteTextView categoryField = form.findViewById(R.id.transaction_form_category);
+        TextInputEditText dateField = form.findViewById(R.id.transaction_form_date);
+        TextInputEditText timeField = form.findViewById(R.id.transaction_form_time);
+        TextInputEditText counterpartyField = form.findViewById(R.id.transaction_form_counterparty);
+        TextInputEditText descriptionField = form.findViewById(R.id.transaction_form_description);
+        TextView error = form.findViewById(R.id.transaction_form_error);
+
+        String[] directionLabels = getResources()
+                .getStringArray(R.array.transaction_form_direction_labels);
+        String[] directionKeys = getResources()
+                .getStringArray(R.array.transaction_form_direction_keys);
+        ArrayAdapter<String> directionAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, directionLabels);
+        directionField.setAdapter(directionAdapter);
+        final String[] selectedDirection = {
+                editing ? (existing.amount >= 0 ? "in" : "out") : "out"};
+        directionField.setText(directionLabels["in".equals(selectedDirection[0]) ? 0 : 1], false);
+        directionField.setOnItemClickListener((parent, view, position, id) -> {
+            selectedDirection[0] = directionKeys[position];
+            directionField.setError(null);
+        });
+
+        String[] accountNames = new String[filterAccounts.size()];
+        int selectedAccount = 0;
+        for (int i = 0; i < filterAccounts.size(); i++) {
+            accountNames[i] = filterAccounts.get(i).name;
+            if (editing && existing.accountId != null
+                    && existing.accountId.equals(filterAccounts.get(i).id)) {
+                selectedAccount = i;
+            }
+        }
+        ArrayAdapter<String> accountAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, accountNames);
+        accountField.setAdapter(accountAdapter);
+        final int[] accountIndex = {selectedAccount};
+        accountField.setText(accountNames[selectedAccount], false);
+        accountField.setOnItemClickListener((parent, view, position, id) -> {
+            accountIndex[0] = position;
+            accountLayout.setError(null);
+        });
+
+        String[] categoryLabels = new String[filterCategories.size() + 1];
+        categoryLabels[0] = getString(R.string.transactions_uncategorized);
+        int selectedCategory = 0;
+        for (int i = 0; i < filterCategories.size(); i++) {
+            categoryLabels[i + 1] = filterCategories.get(i).name;
+            if (editing && existing.categoryId != null
+                    && existing.categoryId.equals(filterCategories.get(i).id)) {
+                selectedCategory = i + 1;
+            }
+        }
+        ArrayAdapter<String> categoryAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, categoryLabels);
+        categoryField.setAdapter(categoryAdapter);
+        final int[] categoryIndex = {selectedCategory};
+        categoryField.setText(categoryLabels[selectedCategory], false);
+        categoryField.setOnItemClickListener((parent, view, position, id) -> {
+            categoryIndex[0] = position;
+        });
+
+        if (editing) {
+            amountField.setText(String.format(Locale.US, "%.2f", Math.abs(existing.amount)));
+            counterpartyField.setText(existing.counterparty == null ? "" : existing.counterparty);
+            descriptionField.setText(existing.description == null ? "" : existing.description);
+        }
+
+        Calendar selectedTime = editing
+                ? parseOccurredAt(existing.occurredAt) : Calendar.getInstance();
+        refreshDateTimeFields(selectedTime, dateField, timeField);
+        dateField.setOnClickListener(v -> new DatePickerDialog(requireContext(),
+                (picker, year, month, dayOfMonth) -> {
+                    selectedTime.set(Calendar.YEAR, year);
+                    selectedTime.set(Calendar.MONTH, month);
+                    selectedTime.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                    refreshDateTimeFields(selectedTime, dateField, timeField);
+                }, selectedTime.get(Calendar.YEAR), selectedTime.get(Calendar.MONTH),
+                selectedTime.get(Calendar.DAY_OF_MONTH)).show());
+        timeField.setOnClickListener(v -> new TimePickerDialog(requireContext(),
+                (picker, hourOfDay, minute) -> {
+                    selectedTime.set(Calendar.HOUR_OF_DAY, hourOfDay);
+                    selectedTime.set(Calendar.MINUTE, minute);
+                    selectedTime.set(Calendar.SECOND, 0);
+                    selectedTime.set(Calendar.MILLISECOND, 0);
+                    refreshDateTimeFields(selectedTime, dateField, timeField);
+                }, selectedTime.get(Calendar.HOUR_OF_DAY), selectedTime.get(Calendar.MINUTE), true)
+                .show());
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(editing ? R.string.transaction_form_edit_title
+                        : R.string.transaction_form_add_title)
+                .setView(form)
+                .setNegativeButton(R.string.transaction_form_cancel, null)
+                .setPositiveButton(R.string.transaction_form_save, null)
+                .create();
+
+        dialog.setOnShowListener(showing ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    error.setVisibility(View.GONE);
+                    amountLayout.setError(null);
+                    accountLayout.setError(null);
+
+                    Double amount = parseAmount(text(amountField));
+                    if (amount == null || amount <= 0 || amount > MAX_AMOUNT) {
+                        amountLayout.setError(getString(R.string.transaction_form_error_amount));
+                        return;
+                    }
+                    if (accountIndex[0] < 0 || accountIndex[0] >= filterAccounts.size()) {
+                        accountLayout.setError(getString(R.string.transaction_form_error_account));
+                        return;
+                    }
+
+                    String accountId = filterAccounts.get(accountIndex[0]).id;
+                    String categoryId = categoryIndex[0] <= 0
+                            || categoryIndex[0] > filterCategories.size()
+                            ? null : filterCategories.get(categoryIndex[0] - 1).id;
+                    double signed = "in".equals(selectedDirection[0]) ? amount : -amount;
+
+                    try {
+                        JSONObject body = new JSONObject();
+                        body.put("accountId", accountId);
+                        body.put("categoryId", categoryId == null ? JSONObject.NULL : categoryId);
+                        body.put("amount", signed);
+                        body.put("occurredAt", toIsoUtc(selectedTime));
+                        String counterparty = text(counterpartyField);
+                        String description = text(descriptionField);
+                        body.put("counterparty",
+                                counterparty.isEmpty() ? JSONObject.NULL : counterparty);
+                        body.put("description",
+                                description.isEmpty() ? JSONObject.NULL : description);
+                        if (!editing) {
+                            body.put("source", "manual");
+                            body.put("status", "completed");
+                        }
+
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                        if (editing) {
+                            finance.updateTransaction(existing.id, body,
+                                    new ResultCallback<Boolean>() {
+                                        @Override
+                                        public void onSuccess(Boolean ok) {
+                                            if (!isAdded()) return;
+                                            dialog.dismiss();
+                                            Toast.makeText(requireContext(),
+                                                    R.string.transaction_updated,
+                                                    Toast.LENGTH_SHORT).show();
+                                            loadTransactions();
+                                        }
+
+                                        @Override
+                                        public void onError(String message) {
+                                            if (!isAdded()) return;
+                                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                            error.setText(message);
+                                            error.setVisibility(View.VISIBLE);
+                                        }
+                                    });
+                        } else {
+                            finance.createTransaction(body, new ResultCallback<JSONObject>() {
+                                @Override
+                                public void onSuccess(JSONObject result) {
+                                    if (!isAdded()) return;
+                                    dialog.dismiss();
+                                    Toast.makeText(requireContext(),
+                                            R.string.transaction_created,
+                                            Toast.LENGTH_SHORT).show();
+                                    page = 1;
+                                    loadTransactions();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    if (!isAdded()) return;
+                                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                    error.setText(message);
+                                    error.setVisibility(View.VISIBLE);
+                                }
+                            });
+                        }
+                    } catch (JSONException e) {
+                        error.setText("Could not build the transaction request.");
+                        error.setVisibility(View.VISIBLE);
+                    }
+                }));
+
+        dialog.show();
+    }
+
+    private static String text(TextInputEditText field) {
+        return field.getText() == null ? "" : field.getText().toString().trim();
+    }
+
+    private static Double parseAmount(String raw) {
+        if (raw.isEmpty()) return null;
+        try {
+            double value = Double.parseDouble(raw);
+            return Double.isFinite(value) ? value : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Calendar parseOccurredAt(String iso) {
+        Calendar calendar = Calendar.getInstance();
+        if (iso == null || iso.isEmpty()) return calendar;
+        String[] patterns = {
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        };
+        for (String pattern : patterns) {
+            try {
+                SimpleDateFormat parser = new SimpleDateFormat(pattern, Locale.US);
+                parser.setTimeZone(TimeZone.getTimeZone("UTC"));
+                Date date = parser.parse(iso);
+                if (date != null) {
+                    calendar.setTime(date);
+                    return calendar;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return calendar;
+    }
+
+    private static String toIsoUtc(Calendar calendar) {
+        SimpleDateFormat format = new SimpleDateFormat(
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(calendar.getTime());
+    }
+
+    private static void refreshDateTimeFields(Calendar calendar,
+                                              TextInputEditText dateField,
+                                              TextInputEditText timeField) {
+        dateField.setText(new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(calendar.getTime()));
+        timeField.setText(new SimpleDateFormat("HH:mm", Locale.US)
+                .format(calendar.getTime()));
     }
 
     private boolean containsCategory(String id) {

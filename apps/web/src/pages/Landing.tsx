@@ -2,6 +2,7 @@ import { ArrowDownToLine, ArrowRight, BarChart3, BookOpen, CheckCircle2, Externa
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import { latestApkRelease } from "@/content/apkReleases";
 
 const features = [
   { icon: BarChart3, title: "A clearer financial picture", text: "Track cash, investments, receivables, debts, and net worth in one place." },
@@ -39,6 +40,7 @@ const Landing = () => (
                 <ArrowDownToLine className="h-4 w-4" /> Download Android app
               </a>
             </div>
+            <p className="mt-3 text-xs text-muted-foreground">Version {latestApkRelease.version}</p>
           </div>
           <Card className="border-border/60 bg-gradient-surface p-6 shadow-card">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">Ledger workflow</div>

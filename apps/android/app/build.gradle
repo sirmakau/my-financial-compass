@@ -11,8 +11,8 @@ android {
         applicationId "com.financialcompass"
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 4
+        versionName "0.4.0"
 
         // Emulator loopback by default; override with
         // -PMFC_API_BASE_URL=https://api.example.com for a real deployment.

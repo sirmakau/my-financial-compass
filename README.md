@@ -24,6 +24,8 @@ The site can be visited without signing in:
 
 The Android Ledger APK is available from the Apps page and is served as `apps/web/public/ledger.apk`. It is a debug-signed build that points at the production API (`https://my-financial-compass.onrender.com`).
 
+APK releases are tracked in `apps/web/src/content/apkReleases.ts` (version, build, date, size, SHA-256, notes). Each version is kept at `apps/web/public/apk/ledger-<version>.apk`, and `/ledger.apk` always serves the newest file. The Apps page lists every version.
+
 ## Authenticated application
 
 After signing in, the main application is available at `/app`:

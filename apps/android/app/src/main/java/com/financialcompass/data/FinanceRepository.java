@@ -279,14 +279,12 @@ public final class FinanceRepository {
         });
     }
 
-    public void updateTransactionCategory(String transactionId, String categoryId,
-                                          ResultCallback<Boolean> callback) {
+    public void updateTransaction(String transactionId, org.json.JSONObject patch,
+                                  ResultCallback<Boolean> callback) {
         EXECUTOR.execute(() -> {
             try {
-                org.json.JSONObject body = new org.json.JSONObject()
-                        .put("categoryId", categoryId == null ? org.json.JSONObject.NULL : categoryId);
                 ApiClient.Result result = withAuth(token ->
-                        ApiClient.patch("/api/v1/transactions/" + transactionId, body, token));
+                        ApiClient.patch("/api/v1/transactions/" + transactionId, patch, token));
                 if (!result.isSuccessful()) {
                     deliverError(callback, result.errorMessage);
                     return;
@@ -294,8 +292,22 @@ public final class FinanceRepository {
                 MAIN.post(() -> callback.onSuccess(true));
             } catch (IOException e) {
                 deliverError(callback, ApiClient.networkError(e));
-            } catch (org.json.JSONException e) {
-                deliverError(callback, "Could not build the category request.");
+            }
+        });
+    }
+
+    public void deleteTransaction(String transactionId, ResultCallback<Boolean> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                ApiClient.Result result = withAuth(token ->
+                        ApiClient.delete("/api/v1/transactions/" + transactionId, token));
+                if (!result.isSuccessful()) {
+                    deliverError(callback, result.errorMessage);
+                    return;
+                }
+                MAIN.post(() -> callback.onSuccess(true));
+            } catch (IOException e) {
+                deliverError(callback, ApiClient.networkError(e));
             }
         });
     }

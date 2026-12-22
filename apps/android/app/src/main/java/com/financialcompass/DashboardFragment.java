@@ -1,7 +1,9 @@
 package com.financialcompass;
 
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,9 +19,18 @@ import androidx.fragment.app.Fragment;
 import com.financialcompass.data.AuthRepository;
 import com.financialcompass.data.FinanceRepository;
 import com.financialcompass.data.ResultCallback;
+import com.financialcompass.model.Category;
 import com.financialcompass.model.DashboardSummary;
+import com.financialcompass.model.Transaction;
+import com.financialcompass.model.TransactionsPage;
+import com.financialcompass.util.ChartData;
 import com.financialcompass.util.MoneyFormat;
 import com.google.android.material.button.MaterialButton;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Live dashboard. Until the request completes the screen shows a spinner; it
@@ -54,6 +65,18 @@ public class DashboardFragment extends Fragment {
     private LinearLayout recentContainer;
     private TextView recentEmpty;
 
+    private CashFlowChartView cashFlowChart;
+    private TextView cashFlowEmpty;
+    private PieChartView spendingPie;
+    private TextView spendingEmpty;
+    private LinearLayout spendingLegend;
+    private final TextView[] modeButtons = new TextView[4];
+
+    private List<Transaction> transactions;
+    private List<Category> categories;
+    private boolean transactionsLoaded;
+    private boolean categoriesLoaded;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -87,6 +110,22 @@ public class DashboardFragment extends Fragment {
         recentContainer = view.findViewById(R.id.dashboard_recent_container);
         recentEmpty = view.findViewById(R.id.dashboard_recent_empty);
 
+        cashFlowChart = view.findViewById(R.id.dashboard_cash_flow_chart);
+        cashFlowEmpty = view.findViewById(R.id.dashboard_cash_flow_empty);
+        spendingPie = view.findViewById(R.id.dashboard_spending_pie);
+        spendingEmpty = view.findViewById(R.id.dashboard_spending_empty);
+        spendingLegend = view.findViewById(R.id.dashboard_spending_legend);
+
+        modeButtons[0] = view.findViewById(R.id.cashflow_mode_all);
+        modeButtons[1] = view.findViewById(R.id.cashflow_mode_in);
+        modeButtons[2] = view.findViewById(R.id.cashflow_mode_out);
+        modeButtons[3] = view.findViewById(R.id.cashflow_mode_net);
+        for (int i = 0; i < modeButtons.length; i++) {
+            final int chartMode = i;
+            modeButtons[i].setOnClickListener(v -> selectChartMode(chartMode));
+        }
+        selectChartMode(CashFlowChartView.MODE_ALL);
+
         captureStatus = view.findViewById(R.id.dashboard_capture_status);
         captureDetail = view.findViewById(R.id.dashboard_capture_detail);
         captureAction = view.findViewById(R.id.dashboard_capture_action);
@@ -94,9 +133,134 @@ public class DashboardFragment extends Fragment {
         updateCaptureStatus();
 
         MaterialButton retry = view.findViewById(R.id.dashboard_retry);
-        retry.setOnClickListener(v -> load());
+        retry.setOnClickListener(v -> {
+            load();
+            loadChartData();
+        });
 
         load();
+        loadChartData();
+    }
+
+    private void selectChartMode(int mode) {
+        if (cashFlowChart == null) return;
+        cashFlowChart.setMode(mode);
+        int selectedColor = ContextCompat.getColor(requireContext(), R.color.colorForeground);
+        int mutedColor = ContextCompat.getColor(requireContext(), R.color.colorMutedForeground);
+        for (int i = 0; i < modeButtons.length; i++) {
+            boolean selected = i == mode;
+            modeButtons[i].setBackgroundResource(selected ? R.drawable.bg_pill : 0);
+            modeButtons[i].setTextColor(selected ? selectedColor : mutedColor);
+        }
+    }
+
+    /** Loads the last 500 transactions and the category names for the charts. */
+    private void loadChartData() {
+        transactionsLoaded = false;
+        categoriesLoaded = false;
+        transactions = Collections.emptyList();
+        categories = Collections.emptyList();
+
+        finance.loadTransactions(500, 0, null, null, "all", null,
+                new ResultCallback<TransactionsPage>() {
+                    @Override
+                    public void onSuccess(TransactionsPage page) {
+                        if (!isAdded() || getView() == null) return;
+                        transactions = page.transactions;
+                        transactionsLoaded = true;
+                        renderChartsIfReady();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded() || getView() == null) return;
+                        transactionsLoaded = true;
+                        renderChartsIfReady();
+                    }
+                });
+
+        finance.loadCategories(new ResultCallback<List<Category>>() {
+            @Override
+            public void onSuccess(List<Category> list) {
+                if (!isAdded() || getView() == null) return;
+                categories = list;
+                categoriesLoaded = true;
+                renderChartsIfReady();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded() || getView() == null) return;
+                categoriesLoaded = true;
+                renderChartsIfReady();
+            }
+        });
+    }
+
+    private void renderChartsIfReady() {
+        if (!transactionsLoaded || !categoriesLoaded) return;
+        renderCharts();
+    }
+
+    private void renderCharts() {
+        ChartData.CashFlowSeries flow = ChartData.buildCashFlow(transactions);
+        cashFlowChart.setSeries(flow);
+        boolean hasFlow = flow.hasData();
+        cashFlowChart.setVisibility(hasFlow ? View.VISIBLE : View.GONE);
+        cashFlowEmpty.setVisibility(hasFlow ? View.GONE : View.VISIBLE);
+
+        ChartData.Spending spending = ChartData.buildSpending(transactions, categories);
+        boolean hasSpending = !spending.slices.isEmpty() && spending.total > 0;
+        spendingPie.setData(spending.slices, spending.total);
+        spendingPie.setVisibility(hasSpending ? View.VISIBLE : View.GONE);
+        spendingEmpty.setVisibility(hasSpending ? View.GONE : View.VISIBLE);
+        renderSpendingLegend(spending, hasSpending);
+    }
+
+    private void renderSpendingLegend(ChartData.Spending spending, boolean hasSpending) {
+        spendingLegend.removeAllViews();
+        if (!hasSpending) return;
+
+        float density = getResources().getDisplayMetrics().density;
+        int[] colors = PieChartView.paletteColors(requireContext());
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < spending.slices.size(); i++) {
+            ChartData.SpendingSlice slice = spending.slices.get(i);
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = (int) (6 * density);
+
+            View dot = new View(requireContext());
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                    (int) (10 * density), (int) (10 * density));
+            dotParams.rightMargin = (int) (8 * density);
+            GradientDrawable dotBg = new GradientDrawable();
+            dotBg.setShape(GradientDrawable.RECTANGLE);
+            dotBg.setCornerRadius(3 * density);
+            dotBg.setColor(colors[i % colors.length]);
+            dot.setBackground(dotBg);
+            row.addView(dot, dotParams);
+
+            TextView name = new TextView(requireContext());
+            name.setText(slice.name);
+            name.setTextAppearance(requireContext(), R.style.TextAppearance_MyFinancialCompass_Meta);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(name, nameParams);
+
+            TextView pct = new TextView(requireContext());
+            double percent = spending.total > 0 ? slice.value / spending.total * 100 : 0;
+            pct.setText(String.format(Locale.US, "%.0f%%", percent));
+            pct.setTextAppearance(requireContext(), R.style.TextAppearance_MyFinancialCompass_Meta);
+            row.addView(pct);
+
+            spendingLegend.addView(row, rowParams);
+        }
     }
 
     private void load() {

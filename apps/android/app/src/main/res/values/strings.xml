@@ -117,6 +117,7 @@
     <string name="dashboard_all_time">All time</string>
     <string name="dashboard_no_spending">No expense data yet</string>
     <string name="sign_out">Sign out</string>
+    <string name="offline_saved_data">No network. Showing saved data.</string>
 
     <!-- Transactions -->
     <string name="transactions_title">Transactions</string>

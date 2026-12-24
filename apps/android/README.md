@@ -1,6 +1,6 @@
 # Android client (Java + XML)
 
-Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API. M-Pesa capture is **SMS only** and forwards to the inbox webhook through WorkManager; notifications are not read, and local storage and charts do not exist yet.
+Native Android client for My Financial Compass. Authentication, the app shell, the live dashboard and the accounts screen are built against the Express API. M-Pesa capture is **SMS only** and forwards to the inbox webhook through WorkManager; notifications are not read. Native charts show cash flow and spending on the dashboard. Successful reads are saved in app-private storage, so screens show the last saved data when the phone has no network; the cache is cleared on sign-out and sign-in.
 
 The visual reference is the **mobile** layout of the web app (`apps/web/src/components/AppLayout.tsx` and the pages). `docs/ANDROID_DESIGN_AUDIT.md` records the extracted tokens, the web-to-Android screen map and the remaining gaps.
 

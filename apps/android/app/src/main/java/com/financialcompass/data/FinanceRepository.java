@@ -1,8 +1,11 @@
 package com.financialcompass.data;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Toast;
 
+import com.financialcompass.R;
 import com.financialcompass.model.Account;
 import com.financialcompass.model.Category;
 import com.financialcompass.model.MealCombo;
@@ -32,45 +35,21 @@ public final class FinanceRepository {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final AuthRepository auth;
+    private final Context appContext;
+    private final OfflineCache cache;
 
-    public FinanceRepository(AuthRepository auth) {
+    public FinanceRepository(Context context, AuthRepository auth) {
         this.auth = auth;
+        this.appContext = context.getApplicationContext();
+        this.cache = new OfflineCache(context);
     }
 
     public void loadDashboard(ResultCallback<DashboardSummary> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/dashboard/summary", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                DashboardSummary summary = DashboardSummary.fromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(summary));
-            } catch (IOException e) {
-                deliverError(callback, e.getMessage() == null
-                        ? "Could not load the dashboard."
-                        : e.getMessage());
-            }
-        });
+        load("/api/v1/dashboard/summary", DashboardSummary::fromJson, callback);
     }
 
     public void loadAccounts(ResultCallback<List<Account>> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/accounts", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                List<Account> accounts = Account.listFromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(accounts));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
+        load("/api/v1/accounts", Account::listFromJson, callback);
     }
 
     public void createAccount(String name, String type, double balance, Double interestRate,
@@ -111,20 +90,7 @@ public final class FinanceRepository {
     }
 
     public void loadCategories(ResultCallback<List<Category>> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/categories", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                List<Category> categories = Category.listFromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(categories));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
+        load("/api/v1/categories", Category::listFromJson, callback);
     }
 
     public void loadTransactions(int limit, int offset, String accountId, String categoryId,
@@ -145,21 +111,7 @@ public final class FinanceRepository {
         if (query != null && !query.trim().isEmpty()) {
             path.append("&q=").append(encode(query.trim()));
         }
-        final String requestPath = path.toString();
-
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token -> ApiClient.get(requestPath, token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                TransactionsPage page = TransactionsPage.fromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(page));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
+        load(path.toString(), TransactionsPage::fromJson, callback);
     }
 
     public void deleteAccount(String accountId, ResultCallback<Boolean> callback) {
@@ -212,37 +164,11 @@ public final class FinanceRepository {
     }
 
     public void loadReports(ResultCallback<ReportsSummary> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/reports/summary", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                ReportsSummary summary = ReportsSummary.fromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(summary));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
+        load("/api/v1/reports/summary", ReportsSummary::fromJson, callback);
     }
 
     public void loadSmsInbox(ResultCallback<List<SmsInboxItem>> callback) {
-        EXECUTOR.execute(() -> {
-            try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/sms-inbox", token));
-                if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
-                    return;
-                }
-                List<SmsInboxItem> items = SmsInboxItem.listFromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(items));
-            } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            }
-        });
+        load("/api/v1/sms-inbox", SmsInboxItem::listFromJson, callback);
     }
 
     public void dismissSmsInbox(String id, ResultCallback<Boolean> callback) {
@@ -369,21 +295,60 @@ public final class FinanceRepository {
     }
 
     public void loadFoodCombos(ResultCallback<List<MealCombo>> callback) {
+        load("/api/v1/food/combos", MealCombo::listFromJson, callback);
+    }
+
+    private interface Parser<T> {
+        T parse(JSONObject json) throws JSONException;
+    }
+
+    /**
+     * Runs a GET request and saves the successful payload. If the network is not
+     * reachable and a saved copy exists, the saved copy is delivered and a short
+     * message tells the user they are looking at offline data.
+     */
+    private <T> void load(String path, Parser<T> parser, ResultCallback<T> callback) {
         EXECUTOR.execute(() -> {
+            T parsed;
+            boolean fromCache = false;
             try {
-                ApiClient.Result result = withAuth(token ->
-                        ApiClient.get("/api/v1/food/combos", token));
+                ApiClient.Result result = withAuth(token -> ApiClient.get(path, token));
                 if (!result.isSuccessful() || result.json == null) {
-                    deliverError(callback, result.errorMessage);
+                    deliverError(callback, result.errorMessage == null
+                            ? "Could not load data."
+                            : result.errorMessage);
                     return;
                 }
-                List<MealCombo> combos = MealCombo.listFromJson(result.json);
-                MAIN.post(() -> callback.onSuccess(combos));
+                cache.write(path, result.json);
+                parsed = parser.parse(result.json);
             } catch (IOException e) {
-                deliverError(callback, ApiClient.networkError(e));
-            } catch (org.json.JSONException e) {
-                deliverError(callback, "Could not parse food combos.");
+                JSONObject saved = cache.read(path);
+                if (saved == null) {
+                    String message = e.getMessage();
+                    deliverError(callback, message == null || message.isEmpty()
+                            ? ApiClient.networkError(e)
+                            : message);
+                    return;
+                }
+                try {
+                    parsed = parser.parse(saved);
+                } catch (JSONException parseError) {
+                    deliverError(callback, "Could not read the saved data.");
+                    return;
+                }
+                fromCache = true;
+            } catch (JSONException e) {
+                deliverError(callback, "The server returned an unexpected response.");
+                return;
             }
+            final T value = parsed;
+            final boolean offline = fromCache;
+            MAIN.post(() -> {
+                if (offline) {
+                    Toast.makeText(appContext, appContext.getString(R.string.offline_saved_data), Toast.LENGTH_SHORT).show();
+                }
+                callback.onSuccess(value);
+            });
         });
     }
 

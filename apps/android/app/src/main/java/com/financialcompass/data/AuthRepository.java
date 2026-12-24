@@ -24,9 +24,11 @@ public final class AuthRepository {
     private static final long REFRESH_SKEW_MS = 60_000L;
 
     private final TokenStore store;
+    private final Context appContext;
 
     public AuthRepository(Context context) {
-        this.store = new TokenStore(context.getApplicationContext());
+        this.appContext = context.getApplicationContext();
+        this.store = new TokenStore(appContext);
     }
 
     public boolean isSignedIn() {
@@ -70,6 +72,7 @@ public final class AuthRepository {
                     deliverError(callback, result.errorMessage);
                     return;
                 }
+                new OfflineCache(appContext).clear();
                 persist(result.json);
                 MAIN.post(() -> callback.onSuccess(null));
             } catch (IOException e) {
@@ -123,6 +126,7 @@ public final class AuthRepository {
                     }
                     return;
                 }
+                new OfflineCache(appContext).clear();
                 persist(result.json);
                 MAIN.post(callback::onSuccess);
             } catch (IOException e) {
@@ -137,6 +141,7 @@ public final class AuthRepository {
     public void signOut() {
         String refreshToken = store.refreshToken();
         store.clearSession();
+        new OfflineCache(appContext).clear();
         if (refreshToken == null) {
             return;
         }

@@ -60,7 +60,7 @@ public class AccountsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         auth = new AuthRepository(requireContext());
-        finance = new FinanceRepository(auth);
+        finance = new FinanceRepository(requireContext(), auth);
 
         loading = view.findViewById(R.id.accounts_loading);
         errorCard = view.findViewById(R.id.accounts_error);

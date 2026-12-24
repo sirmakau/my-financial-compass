@@ -100,7 +100,7 @@ public class MessagesFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         auth = new AuthRepository(requireContext());
-        finance = new FinanceRepository(auth);
+        finance = new FinanceRepository(requireContext(), auth);
 
         loading = view.findViewById(R.id.messages_loading);
         errorCard = view.findViewById(R.id.messages_error);

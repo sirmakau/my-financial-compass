@@ -83,7 +83,7 @@ public class FoodFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         auth = new AuthRepository(requireContext());
-        finance = new FinanceRepository(auth);
+        finance = new FinanceRepository(requireContext(), auth);
 
         loading = view.findViewById(R.id.food_loading);
         errorCard = view.findViewById(R.id.food_error);

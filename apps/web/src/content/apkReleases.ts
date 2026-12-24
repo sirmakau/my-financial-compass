@@ -19,6 +19,18 @@ export type ApkRelease = {
 
 export const apkReleases: ApkRelease[] = [
   {
+    version: "0.5.0",
+    versionCode: 5,
+    builtAt: "2026-12-24",
+    sizeBytes: 8099745,
+    sha256: "a1da544ce6028d0f3c0ca13830f35e7c8db81d14cfc19315402502d4a8d9ff39",
+    notes: [
+      "Screens show saved data when the phone has no network.",
+      "Saved data is cleared when you sign out or sign in.",
+    ],
+    href: "/apk/ledger-0.5.0.apk",
+  },
+  {
     version: "0.4.0",
     versionCode: 4,
     builtAt: "2026-12-22",
